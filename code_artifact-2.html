@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Университет студенттеріне арналған «Кулон заңы және электростатикалық өрісті зерттеу» интерактивті виртуалды физикалық зертханасы (SI жүйесі)." />
+  <title>Зертханалық жұмыс №1: Кулон заңы — Виртуалды физикалық зертхана</title>
+
+  <!-- Tailwind CSS CDN (Netlify-де қосымша құрастырусыз тікелей жұмыс істейді) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Жоғары оқылымды академиялық шрифттер: Inter және JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Жалпы типографика және көлденең жылжуды болдырмау */
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: #f4f6fa;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Сырғытпалардың (range input) жоғары контрастты кәсіби стилі */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      height: 28px;
+    }
+
+    input[type="range"]:focus-visible {
+      outline: 2px solid #4338ca;
+      outline-offset: 2px;
+      border-radius: 9999px;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid currentColor;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+      margin-top: -8px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 8px;
+      border-radius: 9999px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid currentColor;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+      transition: transform 0.14s ease;
+    }
+
+    /* Заряд сырғытпасы: теріс (көк) — нөл — оң (қызыл) */
+    .charge-slider::-webkit-slider-runnable-track {
+      background: linear-gradient(90deg, #1d4ed8 0%, #60a5fa 43%, #cbd5e1 50%, #f87171 57%, #b91c1c 100%);
+    }
+    .charge-slider::-moz-range-track {
+      background: linear-gradient(90deg, #1d4ed8 0%, #60a5fa 43%, #cbd5e1 50%, #f87171 57%, #b91c1c 100%);
+    }
+
+    /* Арақашықтық сырғытпасы */
+    .dist-slider::-webkit-slider-runnable-track {
+      background: linear-gradient(90deg, #4338ca 0%, #0284c7 100%);
+    }
+    .dist-slider::-moz-range-track {
+      background: linear-gradient(90deg, #4338ca 0%, #0284c7 100%);
+    }
+
+    /* Сенсорлық құрылғыларда кенепте заряд жылжытқанда беттің сырғуын тоқтату */
+    #simCanvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Математикалық бөлшек көрінісі */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2em;
+      line-height: 1.15;
+    }
+    .math-frac > span:first-child {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 0.25em 1px;
+    }
+    .math-frac > span:last-child {
+      padding: 1px 0.25em 0;
+    }
+
+    /* Toast хабарлама анимациясы */
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 14px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-animate {
+      animation: slideUpFade 0.22s ease-out forwards;
+    }
+
+    /* Есепті басып шығару / PDF сақтау режимі */
+    @media print {
+      header,
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      section {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-950">
+
+  <!-- ======================== ЖОҒАРҒЫ АКАДЕМИЯЛЫҚ ТАҚЫРЫП ======================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Зертхана белгішесі мен атауы -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <circle cx="7.5" cy="12" r="3" class="fill-red-500 stroke-white" />
+            <circle cx="16.5" cy="12" r="3" class="fill-blue-500 stroke-white" />
+            <path stroke-linecap="round" d="M10.5 12h3M3.5 6.8c4.5-3.2 12.5-3.2 17 0M3.5 17.2c4.5 3.2 12.5 3.2 17 0" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 truncate">
+            Жалпы физика • Электр және магнетизм • Зертханалық жұмыс №1
+          </div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">
+            Кулон заңын және электростатикалық өрісті зерттеу
+          </h1>
+        </div>
+      </div>
+
+      <!-- Бөлімдер бойынша жылдам навигация -->
+      <nav aria-label="Зертхана бөлімдері" class="flex items-center gap-1 text-xs sm:text-sm font-semibold overflow-x-auto max-w-full pb-0.5 sm:pb-0">
+        <a href="#method-section" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-indigo-800 hover:bg-indigo-50 transition whitespace-nowrap">Теория</a>
+        <a href="#lab-section" class="px-2.5 py-1.5 rounded-lg text-white bg-indigo-700 hover:bg-indigo-800 transition whitespace-nowrap">Қондырғы</a>
+        <a href="#analysis-section" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-indigo-800 hover:bg-indigo-50 transition whitespace-nowrap">График және кесте</a>
+        <a href="#tasks-section" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-indigo-800 hover:bg-indigo-50 transition whitespace-nowrap">Тапсырмалар</a>
+        <a href="#assessment-section" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-indigo-800 hover:bg-indigo-50 transition whitespace-nowrap">Бақылау және тест</a>
+        <a href="#conclusion-section" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-indigo-800 hover:bg-indigo-50 transition whitespace-nowrap">Қорытынды</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ======================== НЕГІЗГІ КОНТЕЙНЕР ======================== -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-7">
+
+    <!-- =========================================================================
+         I БӨЛІМ: ЗЕРТХАНАЛЫҚ ЖҰМЫСТЫҢ ӘДІСТЕМЕЛІК СИПАТТАМАСЫ
+         (Мақсат, Қысқаша теория, Жабдықтар, Орындалу барысы)
+         ========================================================================= -->
+    <section id="method-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-indigo-300">I бөлім • Әдістемелік нұсқаулық</span>
+          <h2 class="text-base sm:text-lg font-bold tracking-tight mt-0.5">
+            Жұмыстың мақсаты, қысқаша теориясы, жабдықтары және орындалу барысы
+          </h2>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button id="btnToggleMethod" type="button" aria-expanded="true" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition">
+            <span id="toggleMethodText">Бөлімді жинау</span>
+          </button>
+          <button id="btnPrintReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+            </svg>
+            <span>Есепті басып шығару / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="methodContent" class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- 1. Мақсат және 2. Жабдықтар -->
+        <div class="space-y-5">
+          <!-- Мақсаты -->
+          <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-mono text-xs flex items-center justify-center shrink-0">1</span>
+              <span>Жұмыстың мақсаты</span>
+            </h3>
+            <ul class="text-sm text-slate-700 space-y-1.5 list-disc pl-5 leading-relaxed">
+              <li>Екі қозғалмайтын нүктелік зарядтың электростатикалық өзара әсерлесу күшінің заряд шамаларына ($|q_1|, |q_2|$), арақашықтыққа ($r$) және ортаның диэлектрлік өтімділігіне ($\varepsilon$) тәуелділігін тәжірибе жүзінде зерттеу.</li>
+              <li>$F(r)$ және сызықтандырылған $F(1/r^2)$ графиктері арқылы кері квадраттық заңды ($F \propto 1/r^2$) сандық тұрғыда растау.</li>
+              <li>Ньютонның III заңын ($\vec{F}_{2\to 1} = -\vec{F}_{1\to 2}$) және электростатикалық өріс кернеулігінің суперпозиция принципін ($\vec{E} = \vec{E}_1 + \vec{E}_2$) векторлық талдау арқылы тексеру.</li>
+            </ul>
+          </article>
+
+          <!-- Жабдықтар -->
+          <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-mono text-xs flex items-center justify-center shrink-0">2</span>
+              <span>Зертханалық жабдықтар (виртуалды қондырғы)</span>
+            </h3>
+            <ul class="text-sm text-slate-700 space-y-1.5 list-disc pl-5 leading-relaxed">
+              <li>Зарядтары $-10.0\text{ мкКл}$-дан $+10.0\text{ мкКл}$-ға дейін дәл реттелетін екі нүктелік заряд көзі ($q_1, q_2$).</li>
+              <li>Сантиметрлік (0.01 м) бөліктері бар 2D координаттық өлшеуіш үстелі ($r \in [2.0;\; 20.0]\text{ см}$).</li>
+              <li>Біртекті изотропты диэлектрлік орта ауыстырғышы (вакуум, ауа, керосин, трансформатор майы, дистилденген су).</li>
+              <li>Векторлық динамометр-анализатор ($\vec{F}_{2\to 1}, \vec{F}_{1\to 2}$ құраушылары) және электр өрісінің нүктелік зонды ($|\vec{E}|, \varphi$).</li>
+              <li>Нақты уақыт режиміндегі $F(r)$ және $F(1/r^2)$ график құрушысы мен SI өлшеу кестесі.</li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- 3. Қысқаша теория және 4. Орындалу барысы -->
+        <div class="space-y-5">
+          <!-- Қысқаша теория -->
+          <article class="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-mono text-xs flex items-center justify-center shrink-0">3</span>
+              <span>Қысқаша теориялық мәлімет</span>
+            </h3>
+            <p class="text-sm text-slate-800 leading-relaxed">
+              <strong>Кулон заңы:</strong> Біртекті изотропты диэлектрлік ортада орналасқан екі қозғалмайтын нүктелік $q_1$ және $q_2$ зарядтарының өзара әсерлесу күшінің модулі зарядтардың модульдерінің көбейтіндісіне тура пропорционал, ал арақашықтық квадраты мен ортаның салыстырмалы диэлектрлік өтімділігіне кері пропорционал:
+            </p>
+
+            <!-- Формулалар блогы -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="bg-white rounded-xl border border-indigo-200 p-3 text-center">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Скалярлық түрі (SI)</div>
+                <div class="font-mono text-sm font-bold text-slate-900">
+                  F = <span class="math-frac"><span>1</span><span>4πε₀ε</span></span> · <span class="math-frac"><span>|q₁ · q₂|</span><span>r²</span></span> = <span class="math-frac"><span>k · |q₁ · q₂|</span><span>ε · r²</span></span>
+                </div>
+              </div>
+              <div class="bg-white rounded-xl border border-indigo-200 p-3 text-center">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Векторлық түрі (q₂ → q₁)</div>
+                <div class="font-mono text-sm font-bold text-slate-900">
+                  F⃗₂→₁ = <span class="math-frac"><span>k · q₁q₂</span><span>ε · r³</span></span> (r⃗₁ − r⃗₂) = −F⃗₁→₂
+                </div>
+              </div>
+            </div>
+
+            <div class="text-xs text-slate-700 bg-white rounded-xl border border-slate-200 p-3 space-y-1.5 font-mono">
+              <div><strong class="text-slate-900">Іргелі тұрақтылар (CODATA SI):</strong></div>
+              <div>ε₀ = 8.8541878 × 10⁻¹² Ф/м (электрлік тұрақты)</div>
+              <div>k = 1/(4πε₀) = 8.9875518 × 10⁹ Н·м²/Кл² (вакуум үшін ε = 1)</div>
+              <div><strong class="text-slate-900">Өріс кернеулігі:</strong> E⃗ = E⃗₁ + E⃗₂ = (k/ε)·Σ qᵢ(r⃗ − r⃗ᵢ)/|r⃗ − r⃗ᵢ|³ [В/м]</div>
+              <div><strong class="text-slate-900">SI түрлендіру:</strong> 1 мкКл = 10⁻⁶ Кл; &nbsp; 1 см = 10⁻² м = 0.01 м</div>
+            </div>
+          </article>
+
+          <!-- Орындалу барысы -->
+          <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-mono text-xs flex items-center justify-center shrink-0">4</span>
+              <span>Жұмыстың орындалу барысы</span>
+            </h3>
+            <ol class="text-sm text-slate-700 space-y-1.5 list-decimal pl-5 leading-relaxed">
+              <li>Төмендегі виртуалды қондырғыда <strong>«Бастапқы күй»</strong> күйін тексеріп, ортаны <em>Вакуум (ε = 1)</em> күйіне қойыңыз.</li>
+              <li>Зарядтарды ($q_1, q_2$) және арақашықтықты ($r$) сырғытпалармен, нақты сандық өрістермен немесе экранда тікелей сүйреп өзгертіңіз.</li>
+              <li>Әрбір тәжірибелік күй үшін <strong>«Өлшеуді кестеге қосу»</strong> батырмасын басып, SI өлшем бірліктеріндегі деректерді жинаңыз.</li>
+              <li><strong>$F(r)$</strong> және <strong>$F(1/r^2)$</strong> графиктерін салыстырып, тәжірибелік нүктелердің теориялық қисыққа сәйкестігін бағалаңыз.</li>
+              <li><strong>5 зерттеу тапсырмасын</strong> ретімен орындап, <strong>бақылау сұрақтары</strong> мен <strong>5 сұрақтық автоматты тесттен</strong> өтіңіз.</li>
+              <li>Соңғы бөлімде тәжірибелік қорытынды жазып, есепті PDF форматында сақтаңыз немесе басып шығарыңыз.</li>
+            </ol>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         II БӨЛІМ: ВИРТУАЛДЫ ЭКСПЕРИМЕНТТІК ҚОНДЫРҒЫ
+         ========================================================================= -->
+    <section id="lab-section" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- СОЛ ЖАҚ: КЕНЕП + БАСҚАРУ БАТЫРМАЛАРЫ -->
+      <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <!-- Кенептің жоғарғы аспаптар жолағы -->
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+              <h2 class="text-sm font-extrabold text-slate-900">II. Виртуалды тәжірибе алаңы (2D)</h2>
+            </div>
+
+            <!-- Визуализация қабаттары -->
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-700 no-print">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="toggleFieldLines" type="checkbox" checked class="w-4 h-4 rounded text-indigo-700 focus:ring-indigo-600 border-slate-300" />
+                <span>Күш сызықтары</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="toggleVectors" type="checkbox" checked class="w-4 h-4 rounded text-indigo-700 focus:ring-indigo-600 border-slate-300" />
+                <span>F⃗ векторлары</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="toggleGrid" type="checkbox" checked class="w-4 h-4 rounded text-indigo-700 focus:ring-indigo-600 border-slate-300" />
+                <span>Координат торы</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="toggleProbe" type="checkbox" checked class="w-4 h-4 rounded text-indigo-700 focus:ring-indigo-600 border-slate-300" />
+                <span>Өріс зонды E⃗</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Интерактивті Canvas контейнері -->
+          <div id="simContainer" class="relative w-full h-[320px] sm:h-[400px] lg:h-[445px] bg-slate-50">
+            <canvas id="simCanvas" class="block w-full h-full cursor-grab active:cursor-grabbing" aria-label="Кулон заңының интерактивті симуляциясы"></canvas>
+
+            <!-- Әсерлесу түрінің индикаторы -->
+            <div id="interactionBadge" class="absolute bottom-3 left-3 pointer-events-none px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm border bg-white/95 text-slate-800">
+              Тартылу күші (әр аттас зарядтар)
+            </div>
+
+            <!-- Ньютонның 3-заңы және вектор масштабы ескертпесі -->
+            <div class="hidden sm:flex items-center gap-2 absolute bottom-3 right-3 pointer-events-none px-2.5 py-1.5 rounded-xl text-[11px] font-mono font-semibold bg-white/92 border border-slate-200 text-slate-700 shadow-sm">
+              <span>|F⃗₂→₁| = |F⃗₁→₂|</span>
+              <span class="text-slate-300">|</span>
+              <span class="text-slate-500">Векторлар: лог. масштаб</span>
+            </div>
+          </div>
+
+          <!-- Өріс зондының нақты уақыттағы көрсеткіш жолағы (жалған мәнсіз, дәл SI формуласымен) -->
+          <div id="probeReadoutBar" class="px-4 py-2 bg-slate-900 text-slate-100 text-xs font-mono flex flex-wrap items-center justify-between gap-2 border-t border-slate-800">
+            <span class="text-indigo-300 font-semibold">Өріс зонды (меңзерді алаң бойымен жылжытыңыз):</span>
+            <span id="probeValues" class="text-slate-200">
+              Орта нүкте (0.0; 0.0) см → |E⃗| = — кВ/м, φ = — кВ
+            </span>
+          </div>
+
+          <!-- Негізгі 3 әрекет батырмасы -->
+          <div class="p-3.5 sm:p-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5 no-print">
+            <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+              <button id="btnAddMeasure" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Өлшеуді кестеге қосу</span>
+              </button>
+
+              <button id="btnReset" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-sm font-semibold border border-slate-300 transition">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Бастапқы күй</span>
+              </button>
+            </div>
+
+            <button id="btnClearTable" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-800 text-sm font-semibold border border-rose-300 transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Нәтижені тазарту</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ОҢ ЖАҚ: SI ТЕЛЕМЕТРИЯСЫ ЖӘНЕ ВАЛИДАЦИЯЛАНҒАН ПАРАМЕТРЛЕР -->
+      <div class="lg:col-span-5 xl:col-span-4 space-y-4">
+
+        <!-- Кулон күші және векторлық құраушылар панелі -->
+        <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md border border-slate-800 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">
+              Кулон күші (SI жүйесі)
+            </span>
+            <span class="font-mono text-xs bg-white/10 px-2.5 py-1 rounded-lg border border-white/15 text-slate-100">
+              F = k·|q₁q₂| / (ε·r²)
+            </span>
+          </div>
+
+          <!-- Негізгі сандық нәтиже -->
+          <div class="flex items-baseline gap-2">
+            <span id="forceValueDisplay" class="font-mono text-3xl sm:text-4xl font-bold tracking-tight text-white">
+              14.38
+            </span>
+            <span class="text-xl font-bold text-indigo-300">Н</span>
+            <span id="forceSciDisplay" class="ml-auto font-mono text-xs text-slate-200 bg-white/10 px-2.5 py-1 rounded-lg border border-white/10">
+              1.44 × 10¹ Н
+            </span>
+          </div>
+
+          <!-- Векторлық құраушылар (Декарттық координаталарда) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2 pt-2 border-t border-white/10 font-mono text-[11px]">
+            <div class="bg-white/5 rounded-xl p-2.5 border border-white/10">
+              <div class="text-slate-400 mb-0.5">q₁-ге әсер күші (F⃗₂→₁):</div>
+              <div id="vecF1Display" class="text-emerald-300 font-bold">(+14.38; 0.00) Н</div>
+            </div>
+            <div class="bg-white/5 rounded-xl p-2.5 border border-white/10">
+              <div class="text-slate-400 mb-0.5">q₂-ге әсер күші (F⃗₁→₂):</div>
+              <div id="vecF2Display" class="text-sky-300 font-bold">(−14.38; 0.00) Н</div>
+            </div>
+          </div>
+
+          <!-- Тікелей формулаға қою -->
+          <div class="pt-2 border-t border-white/10 space-y-1">
+            <div class="text-[11px] font-semibold text-slate-300">Нақты SI есептеу жолы:</div>
+            <div id="formulaSubstitution" class="font-mono text-[11px] text-emerald-300 bg-black/40 rounded-xl p-2.5 break-all leading-relaxed border border-white/10">
+              F = (8.988×10⁹) · |(+4.0×10⁻⁶)·(−4.0×10⁻⁶)| / (1 · 0.100²) = 14.38 Н
+            </div>
+          </div>
+        </div>
+
+        <!-- Параметрлерді дәл басқару панелі (Сырғытпа + Валидацияланған сандық енгізу) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">Эксперимент параметрлері</h3>
+            <span class="text-[11px] font-mono font-semibold text-slate-500">Дәл енгізу + сырғытпа</span>
+          </div>
+
+          <!-- q1 басқару блогы -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="inputQ1" class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span id="dotQ1" class="w-3 h-3 rounded-full bg-red-600 inline-block shrink-0"></span>
+                <span>Заряд q₁ (мкКл)</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="inputQ1" type="number" min="-10" max="10" step="0.1" value="4.0" aria-label="Бірінші заряд q1 мәні мкКл"
+                  class="w-20 px-2 py-1 rounded-lg border border-slate-300 bg-white font-mono text-sm font-bold text-right text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+                <span class="text-xs font-mono font-semibold text-slate-600">мкКл</span>
+              </div>
+            </div>
+            <input id="sliderQ1" type="range" min="-10" max="10" step="0.5" value="4" aria-label="q1 сырғытпасы" class="w-full charge-slider text-red-600" />
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-600">
+              <span>−10.0</span>
+              <span id="siQ1" class="font-bold text-slate-900">SI: +4.00 × 10⁻⁶ Кл</span>
+              <span>+10.0</span>
+            </div>
+            <div id="errQ1" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1"></div>
+          </div>
+
+          <!-- q2 басқару блогы -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="inputQ2" class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span id="dotQ2" class="w-3 h-3 rounded-full bg-blue-600 inline-block shrink-0"></span>
+                <span>Заряд q₂ (мкКл)</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="inputQ2" type="number" min="-10" max="10" step="0.1" value="-4.0" aria-label="Екінші заряд q2 мәні мкКл"
+                  class="w-20 px-2 py-1 rounded-lg border border-slate-300 bg-white font-mono text-sm font-bold text-right text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+                <span class="text-xs font-mono font-semibold text-slate-600">мкКл</span>
+              </div>
+            </div>
+            <input id="sliderQ2" type="range" min="-10" max="10" step="0.5" value="-4" aria-label="q2 сырғытпасы" class="w-full charge-slider text-blue-600" />
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-600">
+              <span>−10.0</span>
+              <span id="siQ2" class="font-bold text-slate-900">SI: −4.00 × 10⁻⁶ Кл</span>
+              <span>+10.0</span>
+            </div>
+            <div id="errQ2" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1"></div>
+          </div>
+
+          <!-- r арақашықтық басқару блогы -->
+          <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="inputR" class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-indigo-700 inline-block shrink-0"></span>
+                <span>Арақашықтық r (см)</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="inputR" type="number" min="2" max="20" step="0.1" value="10.0" aria-label="Арақашықтық r мәні см"
+                  class="w-20 px-2 py-1 rounded-lg border border-indigo-300 bg-white font-mono text-sm font-bold text-right text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+                <span class="text-xs font-mono font-semibold text-slate-600">см</span>
+              </div>
+            </div>
+            <input id="sliderR" type="range" min="2" max="20" step="0.5" value="10" aria-label="r сырғытпасы" class="w-full dist-slider text-indigo-700" />
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-600">
+              <span>2.0 см</span>
+              <span id="siR" class="font-bold text-indigo-900">SI: 0.100 м (1/r² = 100 м⁻²)</span>
+              <span>20.0 см</span>
+            </div>
+            <div id="errR" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1"></div>
+          </div>
+
+          <!-- Ортаның диэлектрлік өтімділігі ε -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <label for="selectMedium" class="text-xs sm:text-sm font-bold text-slate-900 block">
+              Диэлектрлік орта (ε)
+            </label>
+            <select id="selectMedium" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+              <option value="1" selected>Вакуум (ε = 1.0000)</option>
+              <option value="1.0006">Құрғақ ауа, 20 °C (ε = 1.0006)</option>
+              <option value="2.0">Керосин (ε = 2.0)</option>
+              <option value="2.2">Трансформатор майы (ε = 2.2)</option>
+              <option value="42.5">Глицерин (ε = 42.5)</option>
+              <option value="81.0">Дистилденген су, 20 °C (ε = 81.0)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         III БӨЛІМ: ГРАФИКТІК ТАЛДАУ ЖӘНЕ ӨЛШЕУ КЕСТЕСІ (НАҚТЫ УАҚЫТТА)
+         ========================================================================= -->
+    <section id="analysis-section" class="space-y-5">
+
+      <!-- Динамикалық график: F(r) және F(1/r²) сызықтандыру -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">
+              III. Динамикалық графиктік талдау
+            </h2>
+            <p id="graphSubtitle" class="text-xs text-slate-600 mt-0.5">
+              F(r) тәуелділігі: арақашықтық артқан сайын Кулон күші кері квадраттық заңмен кемиді (F ~ 1/r²)
+            </p>
+          </div>
+
+          <!-- График режимін ауыстыру -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-200/80 border border-slate-300 text-xs font-bold no-print" role="tablist" aria-label="График түрі">
+            <button id="tabGraphFr" type="button" role="tab" aria-selected="true" class="px-3 py-1.5 rounded-lg bg-white text-indigo-800 shadow-sm transition">
+              F(r) қисығы
+            </button>
+            <button id="tabGraphLin" type="button" role="tab" aria-selected="false" class="px-3 py-1.5 rounded-lg text-slate-700 hover:text-slate-900 transition">
+              F(1/r²) сызықтық тексеру
+            </button>
+          </div>
+        </div>
+
+        <div class="px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-700">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-0.5 bg-indigo-700 inline-block"></span>
+              Теориялық тәуелділік
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-600 ring-2 ring-rose-200 inline-block"></span>
+              Ағымдағы күй (нақты уақытта)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span>
+              Кестедегі өлшеу нүктелері
+            </span>
+          </div>
+          <div id="graphSlopeInfo" class="font-mono text-xs text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">
+            Бұрыштық коэффициент: k|q₁q₂|/ε = 0.1438 Н·м²
+          </div>
+        </div>
+
+        <div id="graphContainer" class="relative w-full h-[250px] sm:h-[290px] p-2 sm:p-3">
+          <canvas id="graphCanvas" class="block w-full h-full" aria-label="Кулон күшінің қашықтыққа тәуелділік графигі"></canvas>
+        </div>
+      </div>
+
+      <!-- Өлшеу нәтижелерінің кестесі -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span>Өлшеу нәтижелерінің кестесі (SI жүйесі)</span>
+              <span id="measureCountBadge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+                0 жазба
+              </span>
+            </h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Жоғарғы жол ағымдағы күйді нақты уақыт режимінде көрсетеді; сақтау үшін «Өлшеуді кестеге қосу» батырмасын басыңыз.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button id="btnCopyTable" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300 shadow-sm transition">
+              <svg class="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>Көшіру</span>
+            </button>
+            <button id="btnExportCSV" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+              </svg>
+              <span>CSV жүктеу</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="bg-slate-100/90 text-[11px] uppercase tracking-wider text-slate-700 border-b border-slate-200">
+                <th class="py-3 px-4 font-extrabold">№</th>
+                <th class="py-3 px-4 font-extrabold">q₁ (мкКл / Кл)</th>
+                <th class="py-3 px-4 font-extrabold">q₂ (мкКл / Кл)</th>
+                <th class="py-3 px-4 font-extrabold">r (см / м)</th>
+                <th class="py-3 px-4 font-extrabold">1/r² (м⁻²)</th>
+                <th class="py-3 px-4 font-extrabold">Орта (ε)</th>
+                <th class="py-3 px-4 font-extrabold">Кулон күші F (Н)</th>
+                <th class="py-3 px-4 font-extrabold">Сипаты</th>
+                <th class="py-3 px-4 font-extrabold text-right no-print">Әрекет</th>
+              </tr>
+            </thead>
+            <tbody id="measureTableBody" class="divide-y divide-slate-200 text-sm">
+              <!-- JS арқылы нақты уақытта жаңартылады -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         IV БӨЛІМ: СТУДЕНТКЕ АРНАЛҒАН 5 ЗЕРТТЕУ ТАПСЫРМАСЫ
+         ========================================================================= -->
+    <section id="tasks-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">
+            IV. Студентке арналған 5 зерттеу тапсырмасы
+          </h2>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Әр тапсырмадағы параметрлерді қондырғыға жүктеп, тәжірибе жүргізіңіз және физикалық заңдылықты тексеріңіз
+          </p>
+        </div>
+        <span id="tasksProgressBadge" class="font-mono text-xs font-extrabold px-3 py-1 rounded-xl bg-indigo-100 text-indigo-800 border border-indigo-200">
+          Орындалды: 0 / 5
+        </span>
+      </div>
+
+      <div id="tasksList" class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- JS арқылы генерацияланады -->
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         V БӨЛІМ: БАҚЫЛАУ СҰРАҚТАРЫ ЖӘНЕ АВТОМАТТЫ ТЕКСЕРІЛЕТІН ТЕСТ (5 СҰРАҚ)
+         ========================================================================= -->
+    <section id="assessment-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Қорғауға арналған 5 бақылау сұрағы -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200">
+          <h2 class="text-base font-extrabold text-slate-900">
+            V.1. Бақылау сұрақтары (зертхананы қорғауға)
+          </h2>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Оқытушы алдында ауызша/жазбаша қорғауға дайындалу үшін жауаптарды тексеріңіз
+          </p>
+        </div>
+        <div id="controlQuestionsList" class="p-4 sm:p-5 space-y-3">
+          <!-- JS арқылы толтырылады -->
+        </div>
+      </div>
+
+      <!-- 5 сұрақтан тұратын автоматты тексерілетін тест -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">
+              V.2. Автоматты тексерілетін тест (5 сұрақ)
+            </h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Дұрыс жауап саны, пайыздық көрсеткіш және университеттік баға автоматты есептеледі
+            </p>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-200">
+            SI есептері
+          </span>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-4">
+          <!-- Нәтиже панелі -->
+          <div id="quizResultBox" class="hidden rounded-2xl p-4 border space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div id="quizGradeTitle" class="text-base font-extrabold">Нәтиже</div>
+                <div id="quizScoreText" class="text-sm font-semibold">Дұрыс жауап саны: 0 / 5</div>
+              </div>
+              <div id="quizPercentBadge" class="font-mono text-2xl font-extrabold px-4 py-1.5 rounded-xl">
+                0%
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-white/80 rounded-full overflow-hidden border border-black/10">
+              <div id="quizProgressBar" class="h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Ескерту -->
+          <div id="quizWarningBox" class="hidden rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs font-bold text-amber-900">
+            Барлық 5 сұраққа жауап таңдаңыз!
+          </div>
+
+          <!-- Сұрақтар -->
+          <div id="quizQuestionsContainer" class="space-y-4">
+            <!-- JS арқылы толтырылады -->
+          </div>
+
+          <!-- Тест батырмалары -->
+          <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200 no-print">
+            <button id="btnCheckQuiz" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Тестті тексеру</span>
+            </button>
+            <button id="btnResetQuiz" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-sm font-semibold border border-slate-300 transition">
+              <span>Қайта тапсыру</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         VI БӨЛІМ: ЗЕРТХАНАЛЫҚ ЖҰМЫС БОЙЫНША ҚОРЫТЫНДЫ
+         ========================================================================= -->
+    <section id="conclusion-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-indigo-300">VI бөлім • Зертханалық есеп</span>
+          <h2 class="text-base font-extrabold mt-0.5">Жұмыс бойынша қорытынды</h2>
+        </div>
+        <div id="summaryStats" class="font-mono text-xs bg-white/10 border border-white/15 px-3 py-1.5 rounded-xl text-slate-200">
+          Өлшеу: 0 • Тапсырма: 0/5 • Тест: тапсырылмаған
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-4">
+        <!-- Студент деректері -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="studentName" class="block text-xs font-bold text-slate-700 mb-1">Студенттің аты-жөні</label>
+            <input id="studentName" type="text" placeholder="Мысалы: Әлібек Нұрланұлы" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+          </div>
+          <div>
+            <label for="studentGroup" class="block text-xs font-bold text-slate-700 mb-1">Академиялық тобы</label>
+            <input id="studentGroup" type="text" placeholder="Мысалы: ФИЗ-201" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+          </div>
+          <div>
+            <label for="labDate" class="block text-xs font-bold text-slate-700 mb-1">Орындалған күні</label>
+            <input id="labDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+          </div>
+        </div>
+
+        <!-- Студенттік қорытынды мәтіні -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label for="studentConclusion" class="text-xs font-bold text-slate-700">
+              Тәжірибе нәтижелері негізіндегі ғылыми қорытынды:
+            </label>
+            <button id="btnGenerateConclusion" type="button" class="no-print text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-lg border border-indigo-200 transition">
+              Тәжірибе деректерінен қорытынды үлгісін құру
+            </button>
+          </div>
+          <textarea id="studentConclusion" rows="4" placeholder="Зертханалық жұмыс барысында алынған нәтижелерді, F ~ 1/r², F ~ |q₁q₂|, F ~ 1/ε тәуелділіктерін және Ньютонның III заңының орындалуын қорытындылап жазыңыз..." class="w-full p-3.5 rounded-xl border border-slate-300 text-sm text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
+        </div>
+
+        <!-- Негізгі расталған физикалық тұжырымдар -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-700 pt-1">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-extrabold text-slate-900 mb-1">1. Кері квадраттық заң</div>
+            <p>Зарядтар мен орта тұрақты болғанда $F(1/r^2)$ графигі координата бас нүктесінен өтетін түзу сызық береді ($F \propto 1/r^2$).</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-extrabold text-slate-900 mb-1">2. Векторлық теңдік</div>
+            <p>Заряд шамалары әртүрлі болса да өзара әсерлесу күштерінің модульдері тең, бағыттары қарама-қарсы: $\vec{F}_{2\to 1} = -\vec{F}_{1\to 2}$.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-extrabold text-slate-900 mb-1">3. Диэлектрлік орта әсері</div>
+            <p>Біртекті диэлектрикте өзара әсерлесу күші мен өріс кернеулігі вакууммен салыстырғанда дәл $\varepsilon$ есе кемиді.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Төменгі деректеме -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 py-6 mt-2 border-t border-slate-200 text-center text-xs text-slate-600">
+    Виртуалды физикалық зертхана • «Кулон заңы» • Халықаралық SI бірліктер жүйесі (CODATA: ε₀ = 8.8541878×10⁻¹² Ф/м, k = 8.9875518×10⁹ Н·м²/Кл²).
+  </footer>
+
+  <!-- Toast хабарлама контейнері (alert()/confirm() орнына) -->
+  <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden no-print">
+    <div id="toastMessage" class="toast-animate px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl border border-slate-700 flex items-center gap-2 whitespace-nowrap">
+      <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+      <span id="toastText">Хабарлама</span>
+    </div>
+  </div>
+
+  <!-- ======================== JAVASCRIPT ФИЗИКАЛЫҚ ЯДРОСЫ ======================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+       * 1. ХАЛЫҚАРАЛЫҚ SI ФИЗИКАЛЫҚ ТҰРАҚТЫЛАРЫ (CODATA) ЖӘНЕ ШЕКТЕР
+       * ========================================================================= */
+      const EPSILON_0 = 8.8541878128e-12;           // Ф/м (Кл²/(Н·м²))
+      const K_COULOMB = 1 / (4 * Math.PI * EPSILON_0); // 8.9875517923 × 10⁹ Н·м²/Кл²
+      const MICRO = 1e-6;                           // 1 мкКл = 10⁻⁶ Кл
+      const CM_TO_M = 0.01;                         // 1 см = 0.01 м
+
+      const LIMITS = {
+        qMin: -10.0,   // мкКл
+        qMax: 10.0,    // мкКл
+        rMinCm: 2.0,   // см (0.020 м)
+        rMaxCm: 20.0,  // см (0.200 м)
+      };
+
+      const MEDIUM_NAMES = {
+        '1': 'Вакуум',
+        '1.0006': 'Ауа',
+        '2.0': 'Керосин',
+        '2.2': 'Май',
+        '42.5': 'Глицерин',
+        '81.0': 'Су',
+      };
+
+      /* =========================================================================
+       * 2. ҚОЛДАНБАНЫҢ ОРТАЛЫҚ КҮЙІ (STATE)
+       * ========================================================================= */
+      const state = {
+        q1: 4.0,                    // мкКл
+        q2: -4.0,                   // мкКл
+        epsilon: 1.0,               // Салыстырмалы диэлектрлік өтімділік (өлшемсіз)
+        mediumKey: '1',
+        p1: { x: -0.05, y: 0 },     // метр (оңға +x, жоғары +y)
+        p2: { x: 0.05, y: 0 },      // метр
+
+        // Бірқалыпты ауысу (requestAnimationFrame анимациясы) үшін нысана күйі
+        anim: null,                 // { startTime, duration, from, to }
+
+        // Визуализация қабаттары
+        showFieldLines: true,
+        showVectors: true,
+        showGrid: true,
+        showProbe: true,
+
+        // График режимі: 'Fr' немесе 'F_invR2'
+        graphMode: 'Fr',
+
+        // Меңзер / сенсор күйі
+        dragging: null,             // 'q1' | 'q2' | null
+        dragOffset: { x: 0, y: 0 },
+        probeWorld: { x: 0, y: 0, active: false },
+
+        // Жиналған деректер
+        measurements: [],
+        completedTasks: new Set(),
+        quizScore: null,            // { correct, total, percent } | null
+
+        // Кенепті қайта сызу қажеттілігі
+        dirty: true,
+      };
+
+      /* =========================================================================
+       * 3. ҒЫЛЫМИ-ӘДІСТЕМЕЛІК МАЗМҰН: ТАПСЫРМАЛАР, БАҚЫЛАУ СҰРАҚТАРЫ, ТЕСТ
+       * ========================================================================= */
+      const RESEARCH_TASKS = [
+        {
+          id: 1,
+          title: 'Кері квадраттық заңды (F ~ 1/r²) және F(1/r²) сызықтығын тексеру',
+          desc: 'Вакуумде (ε = 1) q₁ = +4.0 мкКл, q₂ = +4.0 мкКл орнатыңыз. Арақашықтықты r = 4.0, 6.0, 8.0, 12.0, 16.0 см мәндеріне қойып кестеге тіркеңіз. Графикті «F(1/r²) сызықтық тексеру» режиміне ауыстырып, нүктелердің түзу бойында жатуын тексеріңіз.',
+          preset: { q1: 4.0, q2: 4.0, rCm: 4.0, mediumKey: '1' },
+          hint: 'r = 4 см кезінде F = 89.88 Н, r = 8 см кезінде F = 22.47 Н (дәл 4 есе аз), r = 12 см кезінде F = 9.99 Н (дәл 9 есе аз). F(1/r²) графигінде барлық нүктелер бұрыштық коэффициенті k|q₁q₂|/ε = 0.1438 Н·м² түзудің үстінде жатады.',
+        },
+        {
+          id: 2,
+          title: 'Зарядтар көбейтіндісіне тура пропорционалдық (F ~ |q₁·q₂|)',
+          desc: 'r = 10.0 см, ε = 1 және q₂ = +2.0 мкКл мәндерін тұрақты ұстап, q₁ зарядын +2.0, +4.0, +6.0, +8.0 мкКл мәндеріне арттырыңыз. Әрбір өлшеуді кестеге қосып, F/|q₁| қатынасының тұрақтылығын тексеріңіз.',
+          preset: { q1: 2.0, q2: 2.0, rCm: 10.0, mediumKey: '1' },
+          hint: 'r = 0.100 м кезінде q₁ = 2, 4, 6, 8 мкКл үшін сәйкесінше F = 3.60, 7.19, 10.79, 14.38 Н болады. F/|q₁| ≈ 1.80×10⁶ Н/Кл тұрақты шама, демек F ~ |q₁|.',
+        },
+        {
+          id: 3,
+          title: 'Диэлектрлік ортаның (ε) өзара әсерлесу күшіне ықпалы',
+          desc: 'q₁ = +6.0 мкКл, q₂ = −6.0 мкКл және r = 10.0 см орнатыңыз. Ортаны ретімен Вакуум (ε = 1), Керосин (ε = 2.0) және Дистилденген су (ε = 81.0) күйлеріне ауыстырып, F₀/F қатынасын есептеңіз.',
+          preset: { q1: 6.0, q2: -6.0, rCm: 10.0, mediumKey: '1' },
+          hint: 'Вакуумде F₀ = 32.36 Н, керосинде F = 16.18 Н (2 есе аз), суда F = 0.399 Н (81 есе аз). Диэлектриктің поляризациялануы сыртқы өрісті және Кулон күшін дәл ε есе әлсіретеді.',
+        },
+        {
+          id: 4,
+          title: 'Ньютонның III заңы және өрістің нөлдік нүктесін анықтау',
+          desc: 'Вакуумде q₁ = +8.0 мкКл және q₂ = +2.0 мкКл (r = 10.0 см) орнатыңыз. F⃗₂→₁ мен F⃗₁→₂ векторларын салыстырыңыз, содан кейін өріс зондын екі зарядтың арасымен жылжытып, |E⃗| ≈ 0 болатын нүктені табыңыз.',
+          preset: { q1: 8.0, q2: 2.0, rCm: 10.0, mediumKey: '1' },
+          hint: 'Зарядтар 4 есе өзгеше болса да |F⃗₂→₁| = |F⃗₁→₂| = 14.38 Н (Ньютонның III заңы). Өрістің нөлдік нүктесі q₁-ден d₁ = r·√8/(√8+√2) = 6.67 см (яғни x ≈ +1.67 см) қашықтықта орналасады.',
+        },
+        {
+          id: 5,
+          title: 'Электр диполінің өріс топологиясы және потенциал φ = 0 сызығы',
+          desc: 'Электр диполін (q₁ = +5.0 мкКл, q₂ = −5.0 мкКл, r = 10.0 см, ε = 1) құрастырыңыз. Күш сызықтарының бағытын бақылап, өріс зонды арқылы симметрия осіндегі (x = 0) потенциал φ мен кернеулік |E⃗| мәндерін өлшеңіз.',
+          preset: { q1: 5.0, q2: -5.0, rCm: 10.0, mediumKey: '1' },
+          hint: 'Дипольдің орта перпендикулярында (x = 0) кез келген y үшін φ = 0 В (эквипотенциалды жазықтық), ал орталық (0; 0) нүктесінде |E⃗| = 2·k|q|/(r/2)² ≈ 3.60×10⁷ В/м (35.95 МВ/м) бағыты +q-дан −q-ға қарай.',
+        },
+      ];
+
+      const CONTROL_QUESTIONS = [
+        {
+          id: 'cq1',
+          q: '1. Нүктелік заряд дегеніміз не және Кулон заңының қолданылу шекаралары қандай?',
+          a: 'Өлшемдері басқа зарядталған денелерге дейінгі арақашықтықпен салыстырғанда елемеуге болатын зарядталған дене нүктелік заряд деп аталады. Кулон заңы тек қозғалмайтын (немесе баяу қозғалатын) нүктелік зарядтар үшін және біртекті, изотропты, шексіз диэлектрикте (немесе вакуумде) дәл орындалады.',
+        },
+        {
+          id: 'cq2',
+          q: '2. Ортаның салыстырмалы диэлектрлік өтімділігінің (ε) физикалық мағынасы қандай?',
+          a: 'ε = F₀ / F = E₀ / E — біртекті шексіз диэлектриктегі екі нүктелік зарядтың өзара әсерлесу күші (немесе өріс кернеулігі) вакууммен салыстырғанда неше есе кемитінін көрсететін өлшемсіз физикалық шама.',
+        },
+        {
+          id: 'cq3',
+          q: '3. Неліктен тәжірибелік деректерді F(r) емес, F(1/r²) координаттарында тұрғызу тиімді?',
+          a: 'F(r) графигі гиперболалық қисық болғандықтан, оның дәл 1/r² (1/r немесе 1/r³ емес) заңына бағынатынын көзбен ажырату қиын. Ал F(1/r²) координаттарында Кулон заңы координата бас нүктесінен өтетін түзу сызыққа айналады, оның бұрыштық коэффициентінен k|q₁q₂|/ε шамасын дәл анықтауға болады.',
+        },
+        {
+          id: 'cq4',
+          q: '4. Электр өрісінің күш сызықтары неліктен өзара қиылыспайды?',
+          a: 'Күш сызығының әр нүктесіне жүргізілген жанама сол нүктедегі E⃗ векторының бағытын көрсетеді. Егер екі күш сызығы қиылысса, қиылысу нүктесінде электр өрісінің кернеулігінің бір мезгілде екі түрлі бағыты болар еді, бұл электростатикалық өрістің бірмәнділігіне қайшы.',
+        },
+        {
+          id: 'cq5',
+          q: '5. Екі зарядтың шамалары әртүрлі болғанда (|q₁| ≠ |q₂|) неліктен өзара әсерлесу күштері тең болады?',
+          a: 'Кулон күші екі зарядтың көбейтіндісіне пропорционал (F ~ |q₁·q₂|) және бұл күштер оқшауланған екі дене жүйесінің ішкі күштері болып табылады. Ньютонның III заңына сәйкес F⃗₂→₁ = −F⃗₁→₂.',
+        },
+      ];
+
+      const QUIZ_QUESTIONS = [
+        {
+          id: 'qz1',
+          question: '1. Екі нүктелік зарядтың арақашықтығын 3 есе арттырсақ (r → 3r), олардың арасындағы Кулон күші қалай өзгереді?',
+          options: [
+            '3 есе кемиді',
+            '9 есе кемиді',
+            '3 есе артады',
+            '9 есе артады',
+          ],
+          correct: 1,
+          explanation: 'F ~ 1/r². Қашықтық 3 есе артқанда r² шамасы 3² = 9 есе артады, демек Кулон күші 9 есе кемиді.',
+        },
+        {
+          id: 'qz2',
+          question: '2. Вакуумде r = 20 см қашықтықта орналасқан q₁ = +2 мкКл және q₂ = −4 мкКл зарядтарының өзара әсерлесу күші қандай? (k ≈ 8.99·10⁹ Н·м²/Кл²)',
+          options: [
+            '0.36 Н, тебілу күші',
+            '1.80 Н, тебілу күші',
+            '1.80 Н, тартылу күші',
+            '18.0 Н, тартылу күші',
+          ],
+          correct: 2,
+          explanation: 'SI жүйесінде: q₁ = 2·10⁻⁶ Кл, |q₂| = 4·10⁻⁶ Кл, r = 0.20 м. F = 8.988·10⁹ · (8·10⁻¹²) / 0.04 ≈ 1.80 Н. Зарядтар әр аттас болғандықтан тартылу күші.',
+        },
+        {
+          id: 'qz3',
+          question: '3. Вакуумде тұрған екі нүктелік зарядты арақашықтығын өзгертпей керосинге (ε = 2.0) батырсақ, Кулон күші қалай өзгереді?',
+          options: [
+            '2 есе артады',
+            '2 есе кемиді',
+            '4 есе кемиді',
+            'Өзгермейді',
+          ],
+          correct: 1,
+          explanation: 'Біртекті диэлектрикте F = F₀ / ε. Керосин үшін ε = 2.0, сондықтан өзара әсерлесу күші дәл 2 есе кемиді.',
+        },
+        {
+          id: 'qz4',
+          question: '4. SI жүйесінде q = 5.0 мкКл заряды, r = 10.0 см қашықтығы және 1/r² шамасы қалай дұрыс өрнектеледі?',
+          options: [
+            '5.0·10⁻³ Кл; 0.10 м; 10 м⁻²',
+            '5.0·10⁻⁶ Кл; 0.01 м; 10000 м⁻²',
+            '5.0·10⁻⁶ Кл; 0.10 м; 100 м⁻²',
+            '5.0·10⁻⁹ Кл; 0.10 м; 100 м⁻²',
+          ],
+          correct: 2,
+          explanation: '1 мкКл = 10⁻⁶ Кл → 5.0·10⁻⁶ Кл; 10.0 см = 0.10 м; 1/r² = 1/(0.10)² = 100 м⁻².',
+        },
+        {
+          id: 'qz5',
+          question: '5. q₁ = +8 мкКл және q₂ = +2 мкКл зарядтарына әсер ететін F⃗₂→₁, F⃗₁→₂ күштері мен электр өрісінің күш сызықтары туралы қай тұжырым дұрыс?',
+          options: [
+            'F₂→₁ > F₁→₂; күш сызықтары оң зарядтан басталады',
+            'F₂→₁ = F₁→₂ және F⃗₂→₁ = −F⃗₁→₂; күш сызықтары оң зарядтан басталады',
+            'F₂→₁ = F₁→₂; күш сызықтары теріс зарядтан басталады',
+            'F₂→₁ < F₁→₂; күш сызықтары өзара қиылысады',
+          ],
+          correct: 1,
+          explanation: 'Ньютонның III заңы бойынша F⃗₂→₁ = −F⃗₁→₂ (модульдері әрқашан тең), ал электростатикалық өрістің күш сызықтары оң (+) зарядтан басталып, теріс (−) зарядта не шексіздікте аяқталады.',
+        },
+      ];
+
+      /* =========================================================================
+       * 4. DOM ЭЛЕМЕНТТЕРІН БАЙЛАНЫСТЫРУ
+       * ========================================================================= */
+      const simContainer = document.getElementById('simContainer');
+      const simCanvas = document.getElementById('simCanvas');
+      const simCtx = simCanvas.getContext('2d');
+
+      const graphContainer = document.getElementById('graphContainer');
+      const graphCanvas = document.getElementById('graphCanvas');
+      const graphCtx = graphCanvas.getContext('2d');
+
+      const btnToggleMethod = document.getElementById('btnToggleMethod');
+      const toggleMethodText = document.getElementById('toggleMethodText');
+      const methodContent = document.getElementById('methodContent');
+      const btnPrintReport = document.getElementById('btnPrintReport');
+
+      const sliderQ1 = document.getElementById('sliderQ1');
+      const sliderQ2 = document.getElementById('sliderQ2');
+      const sliderR = document.getElementById('sliderR');
+      const inputQ1 = document.getElementById('inputQ1');
+      const inputQ2 = document.getElementById('inputQ2');
+      const inputR = document.getElementById('inputR');
+      const errQ1 = document.getElementById('errQ1');
+      const errQ2 = document.getElementById('errQ2');
+      const errR = document.getElementById('errR');
+      const selectMedium = document.getElementById('selectMedium');
+
+      const siQ1 = document.getElementById('siQ1');
+      const siQ2 = document.getElementById('siQ2');
+      const siR = document.getElementById('siR');
+      const dotQ1 = document.getElementById('dotQ1');
+      const dotQ2 = document.getElementById('dotQ2');
+
+      const forceValueDisplay = document.getElementById('forceValueDisplay');
+      const forceSciDisplay = document.getElementById('forceSciDisplay');
+      const vecF1Display = document.getElementById('vecF1Display');
+      const vecF2Display = document.getElementById('vecF2Display');
+      const formulaSubstitution = document.getElementById('formulaSubstitution');
+      const interactionBadge = document.getElementById('interactionBadge');
+      const probeReadoutBar = document.getElementById('probeReadoutBar');
+      const probeValues = document.getElementById('probeValues');
+
+      const toggleFieldLines = document.getElementById('toggleFieldLines');
+      const toggleVectors = document.getElementById('toggleVectors');
+      const toggleGrid = document.getElementById('toggleGrid');
+      const toggleProbe = document.getElementById('toggleProbe');
+
+      const btnAddMeasure = document.getElementById('btnAddMeasure');
+      const btnReset = document.getElementById('btnReset');
+      const btnClearTable = document.getElementById('btnClearTable');
+      const btnCopyTable = document.getElementById('btnCopyTable');
+      const btnExportCSV = document.getElementById('btnExportCSV');
+
+      const tabGraphFr = document.getElementById('tabGraphFr');
+      const tabGraphLin = document.getElementById('tabGraphLin');
+      const graphSubtitle = document.getElementById('graphSubtitle');
+      const graphSlopeInfo = document.getElementById('graphSlopeInfo');
+
+      const measureTableBody = document.getElementById('measureTableBody');
+      const measureCountBadge = document.getElementById('measureCountBadge');
+
+      const tasksList = document.getElementById('tasksList');
+      const tasksProgressBadge = document.getElementById('tasksProgressBadge');
+      const controlQuestionsList = document.getElementById('controlQuestionsList');
+
+      const quizQuestionsContainer = document.getElementById('quizQuestionsContainer');
+      const btnCheckQuiz = document.getElementById('btnCheckQuiz');
+      const btnResetQuiz = document.getElementById('btnResetQuiz');
+      const quizResultBox = document.getElementById('quizResultBox');
+      const quizWarningBox = document.getElementById('quizWarningBox');
+      const quizGradeTitle = document.getElementById('quizGradeTitle');
+      const quizScoreText = document.getElementById('quizScoreText');
+      const quizPercentBadge = document.getElementById('quizPercentBadge');
+      const quizProgressBar = document.getElementById('quizProgressBar');
+
+      const summaryStats = document.getElementById('summaryStats');
+      const labDate = document.getElementById('labDate');
+      const studentConclusion = document.getElementById('studentConclusion');
+      const btnGenerateConclusion = document.getElementById('btnGenerateConclusion');
+
+      const toastContainer = document.getElementById('toastContainer');
+      const toastText = document.getElementById('toastText');
+      const toastDot = document.getElementById('toastDot');
+
+      /* =========================================================================
+       * 5. ФИЗИКАЛЫҚ ЕСЕПТЕУ ФУНКЦИЯЛАРЫ (100% ДӘЛ SI ЖҮЙЕСІ)
+       * ========================================================================= */
+      // Зарядтар арасындағы нақты арақашықтық (метрмен)
+      function getDistanceMeters() {
+        return Math.hypot(state.p2.x - state.p1.x, state.p2.y - state.p1.y);
+      }
+
+      // Кулон заңы (скалярлық модулі, Ньютонмен): F = k * |q1 * q2| / (epsilon * r^2)
+      function computeForceMagnitude(q1Micro, q2Micro, rMeters, eps) {
+        if (!Number.isFinite(rMeters) || rMeters <= 0 || eps <= 0) return 0;
+        const q1SI = q1Micro * MICRO;
+        const q2SI = q2Micro * MICRO;
+        return (K_COULOMB * Math.abs(q1SI * q2SI)) / (eps * rMeters * rMeters);
+      }
+
+      // Кулон заңы (векторлық түрі, Декарттық координаталарда: +x оңға, +y жоғары)
+      // F_{2->1} = (k / eps) * (q1 * q2 / r^3) * (r1 - r2)
+      // F_{1->2} = -F_{2->1}
+      function computeForceVectors() {
+        const dx = state.p1.x - state.p2.x; // r1 - r2
+        const dy = state.p1.y - state.p2.y;
+        const r = Math.hypot(dx, dy);
+        if (r < 1e-9 || Math.abs(state.q1 * state.q2) < 1e-12) {
+          return {
+            r,
+            mag: 0,
+            f1: { x: 0, y: 0 }, // q1-ге әсер ететін күш (F_{2->1})
+            f2: { x: 0, y: 0 }, // q2-ге әсер ететін күш (F_{1->2})
+          };
+        }
+        const q1SI = state.q1 * MICRO;
+        const q2SI = state.q2 * MICRO;
+        const coeff = (K_COULOMB * q1SI * q2SI) / (state.epsilon * r * r * r);
+        const f1x = coeff * dx;
+        const f1y = coeff * dy;
+        return {
+          r,
+          mag: Math.hypot(f1x, f1y),
+          f1: { x: f1x, y: f1y },
+          f2: { x: -f1x, y: -f1y },
+        };
+      }
+
+      // (wx, wy) нүктесіндегі нақты электр өрісінің кернеулігі E⃗ (В/м) және потенциалы φ (В)
+      function computeFieldAndPotentialAt(wx, wy) {
+        const minDist = 0.004; // Заряд центріндегі сингулярлықтан қорғау (4 мм)
+        let Ex = 0;
+        let Ey = 0;
+        let phi = 0;
+        const factor = K_COULOMB / state.epsilon;
+
+        const addSource = (qMicro, pos) => {
+          if (Math.abs(qMicro) < 1e-12) return false;
+          const dx = wx - pos.x;
+          const dy = wy - pos.y;
+          const r = Math.hypot(dx, dy);
+          if (r < minDist) return true; // Тым жақын (заряд ішінде)
+          const qSI = qMicro * MICRO;
+          const r3 = r * r * r;
+          Ex += factor * qSI * dx / r3;
+          Ey += factor * qSI * dy / r3;
+          phi += factor * qSI / r;
+          return false;
+        };
+
+        const inside1 = addSource(state.q1, state.p1);
+        const inside2 = addSource(state.q2, state.p2);
+        if (inside1 || inside2) {
+          return { valid: false, Ex: 0, Ey: 0, E: 0, phi: 0 };
+        }
+        return { valid: true, Ex, Ey, E: Math.hypot(Ex, Ey), phi };
+      }
+
+      /* =========================================================================
+       * 6. ФОРМАТТАУ ЖӘНЕ ХАБАРЛАМА КӨМЕКШІЛЕРІ
+       * ========================================================================= */
+      let toastTimer = null;
+      function showToast(message, type = 'success') {
+        toastText.textContent = message;
+        toastDot.className = 'w-2.5 h-2.5 rounded-full ' + (
+          type === 'error' ? 'bg-rose-400' :
+          type === 'info' ? 'bg-sky-400' : 'bg-emerald-400'
+        );
+        toastContainer.classList.remove('hidden');
+        const box = document.getElementById('toastMessage');
+        box.classList.remove('toast-animate');
+        void box.offsetWidth;
+        box.classList.add('toast-animate');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastContainer.classList.add('hidden');
+        }, 2800);
+      }
+
+      function formatSigned(val, decimals = 1) {
+        if (Math.abs(val) < 1e-9) return (0).toFixed(decimals);
+        return (val > 0 ? '+' : '−') + Math.abs(val).toFixed(decimals);
+      }
+
+      function formatForce(F) {
+        if (!Number.isFinite(F) || F === 0) return '0.00';
+        if (F >= 1000) return F.toFixed(1);
+        if (F >= 10) return F.toFixed(2);
+        if (F >= 0.1) return F.toFixed(3);
+        if (F >= 0.001) return F.toFixed(4);
+        return F.toExponential(2);
+      }
+
+      function formatScientific(num, unit = 'Н') {
+        if (!Number.isFinite(num) || Math.abs(num) < 1e-18) return `0 ${unit}`;
+        const exp = Math.floor(Math.log10(Math.abs(num)));
+        const mantissa = num / Math.pow(10, exp);
+        const supMap = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+        const expStr = String(exp).split('').map(ch => supMap[ch] || ch).join('');
+        return `${mantissa.toFixed(2)} × 10${expStr} ${unit}`;
+      }
+
+      function formatFieldStrength(E) {
+        if (E < 1e-3) return '0.0 В/м';
+        if (E >= 1e6) return `${(E / 1e6).toFixed(2)} МВ/м`;
+        if (E >= 1e3) return `${(E / 1e3).toFixed(1)} кВ/м`;
+        return `${E.toFixed(1)} В/м`;
+      }
+
+      function formatPotential(phi) {
+        if (Math.abs(phi) < 1e-2) return '0.0 В';
+        if (Math.abs(phi) >= 1e6) return `${formatSigned(phi / 1e6, 2)} МВ`;
+        if (Math.abs(phi) >= 1e3) return `${formatSigned(phi / 1e3, 1)} кВ`;
+        return `${formatSigned(phi, 1)} В`;
+      }
+
+      function getInteractionInfo(q1, q2) {
+        const prod = q1 * q2;
+        if (Math.abs(prod) < 1e-12) {
+          return { key: 'none', label: 'Өзара әсерлесу жоқ (F = 0 Н)', short: 'Жоқ' };
+        }
+        if (prod < 0) {
+          return { key: 'attract', label: 'Тартылу күші (әр аттас зарядтар)', short: 'Тартылу' };
+        }
+        return { key: 'repel', label: 'Тебілу күші (аттас зарядтар)', short: 'Тебілу' };
+      }
+
+      /* =========================================================================
+       * 7. КЕНЕП КООРДИНАТАЛАРЫ МЕН ӨЛШЕМДЕРІН БЕЙІМДЕУ
+       * ========================================================================= */
+      let simWidth = 640;
+      let simHeight = 420;
+      let pxPerMeter = 2400;
+
+      function getChargeRadiusPx() {
+        return simWidth < 480 ? 16 : 21;
+      }
+
+      function getWorldBounds() {
+        const pad = getChargeRadiusPx() + 12;
+        const halfW = Math.max(0.05, (simWidth / 2 - pad) / pxPerMeter);
+        const halfH = Math.max(0.04, (simHeight / 2 - pad) / pxPerMeter);
+        return { minX: -halfW, maxX: halfW, minY: -halfH, maxY: halfH };
+      }
+
+      function worldToCanvas(wx, wy) {
+        return {
+          x: simWidth / 2 + wx * pxPerMeter,
+          y: simHeight / 2 - wy * pxPerMeter,
+        };
+      }
+
+      function canvasToWorld(cx, cy) {
+        return {
+          x: (cx - simWidth / 2) / pxPerMeter,
+          y: (simHeight / 2 - cy) / pxPerMeter,
+        };
+      }
+
+      function clampChargesToBounds() {
+        const b = getWorldBounds();
+        state.p1.x = Math.max(b.minX, Math.min(b.maxX, state.p1.x));
+        state.p1.y = Math.max(b.minY, Math.min(b.maxY, state.p1.y));
+        state.p2.x = Math.max(b.minX, Math.min(b.maxX, state.p2.x));
+        state.p2.y = Math.max(b.minY, Math.min(b.maxY, state.p2.y));
+      }
+
+      function resizeCanvases() {
+        try {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          // Симуляция кенебі
+          const sRect = simContainer.getBoundingClientRect();
+          simWidth = Math.max(260, sRect.width);
+          simHeight = Math.max(260, sRect.height);
+          simCanvas.width = Math.round(simWidth * dpr);
+          simCanvas.height = Math.round(simHeight * dpr);
+          simCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // 20 см арақашықтық кез келген экран еніне еркін сыятын масштаб
+          const rPx = getChargeRadiusPx();
+          pxPerMeter = (simWidth - 2 * rPx - 36) / 0.21;
+          clampChargesToBounds();
+
+          // График кенебі
+          const gRect = graphContainer.getBoundingClientRect();
+          const gw = Math.max(260, gRect.width - 16);
+          const gh = Math.max(200, gRect.height - 16);
+          graphCanvas.width = Math.round(gw * dpr);
+          graphCanvas.height = Math.round(gh * dpr);
+          graphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          state.dirty = true;
+        } catch (err) {
+          console.error('Кенеп өлшемін жаңарту қатесі:', err);
+        }
+      }
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      /* =========================================================================
+       * 8. ЭЛЕКТР ӨРІСІНІҢ КҮШ СЫЗЫҚТАРЫ (ГАУСС ЗАҢЫНА ПРОПОРЦИОНАЛ RK4)
+       * ========================================================================= */
+      function fieldDirectionUnit(wx, wy, dirSign) {
+        let ex = 0;
+        let ey = 0;
+        const epsSoft = 1e-10;
+        if (Math.abs(state.q1) > 1e-12) {
+          const dx = wx - state.p1.x;
+          const dy = wy - state.p1.y;
+          const r2 = dx * dx + dy * dy + epsSoft;
+          const invR3 = 1 / (r2 * Math.sqrt(r2));
+          ex += state.q1 * dx * invR3;
+          ey += state.q1 * dy * invR3;
+        }
+        if (Math.abs(state.q2) > 1e-12) {
+          const dx = wx - state.p2.x;
+          const dy = wy - state.p2.y;
+          const r2 = dx * dx + dy * dy + epsSoft;
+          const invR3 = 1 / (r2 * Math.sqrt(r2));
+          ex += state.q2 * dx * invR3;
+          ey += state.q2 * dy * invR3;
+        }
+        const mag = Math.hypot(ex, ey);
+        if (mag < 1e-7) return null;
+        return { ux: (ex / mag) * dirSign, uy: (ey / mag) * dirSign };
+      }
+
+      function traceFieldLine(startX, startY, dirSign) {
+        const pts = [{ x: startX, y: startY }];
+        const stepW = 4.2 / pxPerMeter;
+        const stopR = (getChargeRadiusPx() - 1) / pxPerMeter;
+        const boundX = (simWidth / 2 + 55) / pxPerMeter;
+        const boundY = (simHeight / 2 + 55) / pxPerMeter;
+
+        let x = startX;
+        let y = startY;
+        const maxSteps = 230;
+
+        for (let i = 0; i < maxSteps; i++) {
+          const k1 = fieldDirectionUnit(x, y, dirSign);
+          if (!k1) break;
+          const k2 = fieldDirectionUnit(x + 0.5 * stepW * k1.ux, y + 0.5 * stepW * k1.uy, dirSign);
+          if (!k2) break;
+          const k3 = fieldDirectionUnit(x + 0.5 * stepW * k2.ux, y + 0.5 * stepW * k2.uy, dirSign);
+          if (!k3) break;
+          const k4 = fieldDirectionUnit(x + stepW * k3.ux, y + stepW * k3.uy, dirSign);
+          if (!k4) break;
+
+          x += (stepW / 6) * (k1.ux + 2 * k2.ux + 2 * k3.ux + k4.ux);
+          y += (stepW / 6) * (k1.uy + 2 * k2.uy + 2 * k3.uy + k4.uy);
+          pts.push({ x, y });
+
+          if (Math.abs(state.q1) > 1e-12 && Math.hypot(x - state.p1.x, y - state.p1.y) < stopR) break;
+          if (Math.abs(state.q2) > 1e-12 && Math.hypot(x - state.p2.x, y - state.p2.y) < stopR) break;
+          if (Math.abs(x) > boundX || Math.abs(y) > boundY) break;
+        }
+
+        // Сызық әрқашан +E⃗ бағытында (оң зарядтан теріске) салынуы үшін
+        if (dirSign < 0) pts.reverse();
+        return pts;
+      }
+
+      function drawElectricFieldLines() {
+        const q1Zero = Math.abs(state.q1) < 1e-9;
+        const q2Zero = Math.abs(state.q2) < 1e-9;
+        if (q1Zero && q2Zero) return;
+
+        const seedR = (getChargeRadiusPx() + 2) / pxPerMeter;
+        const axisAngle = Math.atan2(state.p2.y - state.p1.y, state.p2.x - state.p1.x);
+
+        // Гаусс теоремасына сәйкес сызық саны |q|-ға пропорционал
+        const maxQ = Math.max(Math.abs(state.q1), Math.abs(state.q2), 0.5);
+        const linesPerMicro = maxQ <= 4 ? 3 : 2;
+        const countFor = (q) => Math.max(4, Math.min(24, Math.round(Math.abs(q) * linesPerMicro)));
+
+        const lines = [];
+        const seedFrom = (pos, qVal, baseAng, customN) => {
+          const n = customN || countFor(qVal);
+          const dir = qVal > 0 ? 1 : -1;
+          for (let i = 0; i < n; i++) {
+            const ang = baseAng + ((i + 0.5) * 2 * Math.PI) / n;
+            lines.push(traceFieldLine(pos.x + Math.cos(ang) * seedR, pos.y + Math.sin(ang) * seedR, dir));
+          }
+        };
+
+        if (!q1Zero && q2Zero) {
+          seedFrom(state.p1, state.q1, 0);
+        } else if (q1Zero && !q2Zero) {
+          seedFrom(state.p2, state.q2, 0);
+        } else if (state.q1 * state.q2 > 0) {
+          // Аттас зарядтар: екеуінен де Гаусс ағынына пропорционал сызықтар
+          seedFrom(state.p1, state.q1, axisAngle);
+          seedFrom(state.p2, state.q2, axisAngle + Math.PI);
+        } else {
+          // Әр аттас зарядтар: модулі үлкен зарядтан бастап трассалау артық қайталанусыз дәл топология береді
+          if (Math.abs(state.q1) >= Math.abs(state.q2)) {
+            seedFrom(state.p1, state.q1, axisAngle, Math.max(12, countFor(state.q1)));
+          } else {
+            seedFrom(state.p2, state.q2, axisAngle + Math.PI, Math.max(12, countFor(state.q2)));
+          }
+        }
+
+        simCtx.save();
+        // Диэлектрлік өтімділік өскен сайын өріс әлсірегенін визуалды нәзік көрсету (бірақ анық көрінеді)
+        const alphaLine = state.epsilon > 10 ? 0.30 : state.epsilon > 1.5 ? 0.40 : 0.50;
+        simCtx.lineWidth = 1.45;
+        simCtx.strokeStyle = `rgba(55, 48, 163, ${alphaLine})`;
+        simCtx.fillStyle = `rgba(55, 48, 163, ${Math.min(0.85, alphaLine + 0.3)})`;
+
+        for (const pts of lines) {
+          if (pts.length < 3) continue;
+          const screenPts = pts.map(p => worldToCanvas(p.x, p.y));
+
+          simCtx.beginPath();
+          simCtx.moveTo(screenPts[0].x, screenPts[0].y);
+          let totalLen = 0;
+          for (let i = 1; i < screenPts.length; i++) {
+            simCtx.lineTo(screenPts[i].x, screenPts[i].y);
+            totalLen += Math.hypot(screenPts[i].x - screenPts[i - 1].x, screenPts[i].y - screenPts[i - 1].y);
+          }
+          simCtx.stroke();
+
+          // Бағыт жебешелері
+          if (totalLen > 45) {
+            let nextMark = 40;
+            let walked = 0;
+            for (let i = 1; i < screenPts.length; i++) {
+              const pA = screenPts[i - 1];
+              const pB = screenPts[i];
+              walked += Math.hypot(pB.x - pA.x, pB.y - pA.y);
+              if (walked >= nextMark) {
+                if (pB.x > 10 && pB.x < simWidth - 10 && pB.y > 10 && pB.y < simHeight - 10) {
+                  const ang = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+                  const sz = 5;
+                  simCtx.beginPath();
+                  simCtx.moveTo(pB.x, pB.y);
+                  simCtx.lineTo(pB.x - sz * Math.cos(ang - 0.52), pB.y - sz * Math.sin(ang - 0.52));
+                  simCtx.lineTo(pB.x - sz * Math.cos(ang + 0.52), pB.y - sz * Math.sin(ang + 0.52));
+                  simCtx.closePath();
+                  simCtx.fill();
+                }
+                nextMark += 95;
+              }
+            }
+          }
+        }
+        simCtx.restore();
+      }
+
+      /* =========================================================================
+       * 9. СИМУЛЯЦИЯ КЕНЕБІН СЫЗУ
+       * ========================================================================= */
+      function drawGrid() {
+        const cmPx = CM_TO_M * pxPerMeter;
+        if (cmPx < 4) return;
+
+        const cx = simWidth / 2;
+        const cy = simHeight / 2;
+
+        simCtx.save();
+        // 1 см тор
+        simCtx.lineWidth = 1;
+        simCtx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        simCtx.beginPath();
+        for (let x = cx % cmPx; x < simWidth; x += cmPx) {
+          simCtx.moveTo(x, 0);
+          simCtx.lineTo(x, simHeight);
+        }
+        for (let y = cy % cmPx; y < simHeight; y += cmPx) {
+          simCtx.moveTo(0, y);
+          simCtx.lineTo(simWidth, y);
+        }
+        simCtx.stroke();
+
+        // Координат осьтері (x = 0, y = 0)
+        simCtx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+        simCtx.lineWidth = 1.25;
+        simCtx.beginPath();
+        simCtx.moveTo(0, cy);
+        simCtx.lineTo(simWidth, cy);
+        simCtx.moveTo(cx, 0);
+        simCtx.lineTo(cx, simHeight);
+        simCtx.stroke();
+
+        // Ось белгілері
+        simCtx.fillStyle = '#475569';
+        simCtx.font = '600 10.5px "JetBrains Mono", monospace';
+        simCtx.textAlign = 'right';
+        simCtx.fillText('+x (см)', simWidth - 8, cy - 6);
+        simCtx.textAlign = 'left';
+        simCtx.fillText('+y (см)', cx + 6, 14);
+
+        // Масштаб сызғышы (2 см)
+        const barLen = cmPx * 2;
+        simCtx.strokeStyle = '#334155';
+        simCtx.lineWidth = 2;
+        simCtx.beginPath();
+        simCtx.moveTo(14, 22);
+        simCtx.lineTo(14 + barLen, 22);
+        simCtx.moveTo(14, 17);
+        simCtx.lineTo(14, 27);
+        simCtx.moveTo(14 + barLen, 17);
+        simCtx.lineTo(14 + barLen, 27);
+        simCtx.stroke();
+        simCtx.fillStyle = '#1e293b';
+        simCtx.fillText('2.0 см = 0.020 м', 14 + barLen + 8, 26);
+
+        // Диэлектрик индикаторы (вакуум емес кезде)
+        if (state.epsilon > 1.0001) {
+          const mLabel = `Орта: ${MEDIUM_NAMES[state.mediumKey] || ''} (ε = ${state.epsilon})`;
+          simCtx.font = '700 11px "Inter", sans-serif';
+          const tw = simCtx.measureText(mLabel).width + 16;
+          simCtx.fillStyle = 'rgba(224, 242, 254, 0.92)';
+          simCtx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+          simCtx.lineWidth = 1.2;
+          roundRectPath(simCtx, simWidth - tw - 12, 10, tw, 24, 8);
+          simCtx.fill();
+          simCtx.stroke();
+          simCtx.fillStyle = '#0369a1';
+          simCtx.textAlign = 'center';
+          simCtx.textBaseline = 'middle';
+          simCtx.fillText(mLabel, simWidth - tw / 2 - 12, 22);
+        }
+        simCtx.restore();
+      }
+
+      function drawDistanceRuler(c1, c2, rMeters) {
+        simCtx.save();
+        simCtx.setLineDash([5, 4]);
+        simCtx.strokeStyle = 'rgba(51, 65, 85, 0.72)';
+        simCtx.lineWidth = 1.6;
+        simCtx.beginPath();
+        simCtx.moveTo(c1.x, c1.y);
+        simCtx.lineTo(c2.x, c2.y);
+        simCtx.stroke();
+        simCtx.setLineDash([]);
+
+        const mx = (c1.x + c2.x) / 2;
+        const my = (c1.y + c2.y) / 2;
+        const dx = c2.x - c1.x;
+        const dy = c2.y - c1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+
+        const label = `r = ${(rMeters * 100).toFixed(1)} см (${rMeters.toFixed(3)} м)`;
+        simCtx.font = '700 11px "JetBrains Mono", monospace';
+        const bw = simCtx.measureText(label).width + 14;
+        const bh = 22;
+
+        const lx = Math.max(bw / 2 + 8, Math.min(simWidth - bw / 2 - 8, mx + nx * 24));
+        const ly = Math.max(bh / 2 + 8, Math.min(simHeight - bh / 2 - 8, my + ny * 24));
+
+        simCtx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        simCtx.strokeStyle = 'rgba(67, 56, 202, 0.5)';
+        simCtx.lineWidth = 1.25;
+        roundRectPath(simCtx, lx - bw / 2, ly - bh / 2, bw, bh, 7);
+        simCtx.fill();
+        simCtx.stroke();
+
+        simCtx.fillStyle = '#1e1b4b';
+        simCtx.textAlign = 'center';
+        simCtx.textBaseline = 'middle';
+        simCtx.fillText(label, lx, ly + 0.5);
+        simCtx.restore();
+      }
+
+      // Нақты физикалық бағытпен күш векторын салу (world vec -> canvas angle = atan2(-fy, fx))
+      function drawForceArrow(originC, worldVec, lengthPx, color, label) {
+        const ang = Math.atan2(-worldVec.y, worldVec.x);
+        const radius = getChargeRadiusPx();
+        const sx = originC.x + Math.cos(ang) * (radius + 3);
+        const sy = originC.y + Math.sin(ang) * (radius + 3);
+        const ex = sx + Math.cos(ang) * lengthPx;
+        const ey = sy + Math.sin(ang) * lengthPx;
+
+        simCtx.save();
+        simCtx.strokeStyle = color;
+        simCtx.fillStyle = color;
+        simCtx.lineWidth = 3.2;
+        simCtx.lineCap = 'round';
+
+        const headLen = 11;
+        const shaftEndX = sx + Math.cos(ang) * Math.max(0, lengthPx - headLen + 2);
+        const shaftEndY = sy + Math.sin(ang) * Math.max(0, lengthPx - headLen + 2);
+
+        simCtx.beginPath();
+        simCtx.moveTo(sx, sy);
+        simCtx.lineTo(shaftEndX, shaftEndY);
+        simCtx.stroke();
+
+        simCtx.beginPath();
+        simCtx.moveTo(ex, ey);
+        simCtx.lineTo(ex - headLen * Math.cos(ang - 0.45), ey - headLen * Math.sin(ang - 0.45));
+        simCtx.lineTo(ex - headLen * Math.cos(ang + 0.45), ey - headLen * Math.sin(ang + 0.45));
+        simCtx.closePath();
+        simCtx.fill();
+
+        // Вектор атауы
+        const tx = Math.max(28, Math.min(simWidth - 28, ex + Math.cos(ang) * 16));
+        const ty = Math.max(18, Math.min(simHeight - 18, ey + Math.sin(ang) * 16 - 9));
+
+        simCtx.font = '800 12px "Inter", sans-serif';
+        simCtx.textAlign = 'center';
+        simCtx.textBaseline = 'middle';
+        simCtx.lineWidth = 4;
+        simCtx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+        simCtx.strokeText(label, tx, ty);
+        simCtx.fillStyle = color;
+        simCtx.fillText(label, tx, ty);
+        simCtx.restore();
+      }
+
+      // Өріс зондының векторын салу (нақты E⃗ бағыты)
+      function drawFieldProbe() {
+        if (!state.showProbe || !state.probeWorld.active) return;
+        const res = computeFieldAndPotentialAt(state.probeWorld.x, state.probeWorld.y);
+        const c = worldToCanvas(state.probeWorld.x, state.probeWorld.y);
+
+        simCtx.save();
+        // Зонд нүктесі
+        simCtx.fillStyle = '#0f172a';
+        simCtx.strokeStyle = '#ffffff';
+        simCtx.lineWidth = 2;
+        simCtx.beginPath();
+        simCtx.arc(c.x, c.y, 4.5, 0, Math.PI * 2);
+        simCtx.fill();
+        simCtx.stroke();
+
+        // E⃗ бағыттаушы векторы
+        if (res.valid && res.E > 1e-2) {
+          const ang = Math.atan2(-res.Ey, res.Ex);
+          const len = Math.max(18, Math.min(48, 14 + 5 * Math.log10(1 + res.E / 1000)));
+          const ex = c.x + Math.cos(ang) * len;
+          const ey = c.y + Math.sin(ang) * len;
+
+          simCtx.strokeStyle = '#0284c7';
+          simCtx.fillStyle = '#0284c7';
+          simCtx.lineWidth = 2.2;
+          simCtx.beginPath();
+          simCtx.moveTo(c.x, c.y);
+          simCtx.lineTo(ex, ey);
+          simCtx.stroke();
+
+          const h = 7.5;
+          simCtx.beginPath();
+          simCtx.moveTo(ex, ey);
+          simCtx.lineTo(ex - h * Math.cos(ang - 0.5), ey - h * Math.sin(ang - 0.5));
+          simCtx.lineTo(ex - h * Math.cos(ang + 0.5), ey - h * Math.sin(ang + 0.5));
+          simCtx.closePath();
+          simCtx.fill();
+        }
+        simCtx.restore();
+      }
+
+      function drawCharge(cx, cy, qVal, nameLabel, isDragging) {
+        const radius = getChargeRadiusPx();
+        const isPos = qVal > 0;
+        const isNeg = qVal < 0;
+
+        simCtx.save();
+
+        // Жарқырау ореолы
+        if (Math.abs(qVal) > 0) {
+          const haloR = radius + 7 + Math.abs(qVal) * 1.6;
+          const halo = simCtx.createRadialGradient(cx, cy, radius * 0.5, cx, cy, haloR);
+          if (isPos) {
+            halo.addColorStop(0, 'rgba(220, 38, 38, 0.32)');
+            halo.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          } else {
+            halo.addColorStop(0, 'rgba(37, 99, 235, 0.32)');
+            halo.addColorStop(1, 'rgba(37, 99, 235, 0)');
+          }
+          simCtx.fillStyle = halo;
+          simCtx.beginPath();
+          simCtx.arc(cx, cy, haloR, 0, Math.PI * 2);
+          simCtx.fill();
+        }
+
+        if (isDragging) {
+          simCtx.strokeStyle = 'rgba(67, 56, 202, 0.75)';
+          simCtx.lineWidth = 2.5;
+          simCtx.setLineDash([4, 3]);
+          simCtx.beginPath();
+          simCtx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+          simCtx.stroke();
+          simCtx.setLineDash([]);
+        }
+
+        // 3D сфера эффекті
+        const grad = simCtx.createRadialGradient(
+          cx - radius * 0.32, cy - radius * 0.32, radius * 0.1,
+          cx, cy, radius
+        );
+        if (isPos) {
+          grad.addColorStop(0, '#fca5a5');
+          grad.addColorStop(0.45, '#dc2626');
+          grad.addColorStop(1, '#7f1d1d');
+        } else if (isNeg) {
+          grad.addColorStop(0, '#93c5fd');
+          grad.addColorStop(0.45, '#2563eb');
+          grad.addColorStop(1, '#1e3a8a');
+        } else {
+          grad.addColorStop(0, '#e2e8f0');
+          grad.addColorStop(0.5, '#64748b');
+          grad.addColorStop(1, '#334155');
+        }
+
+        simCtx.shadowColor = 'rgba(15, 23, 42, 0.28)';
+        simCtx.shadowBlur = 10;
+        simCtx.shadowOffsetY = 3;
+        simCtx.fillStyle = grad;
+        simCtx.beginPath();
+        simCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        simCtx.fill();
+
+        simCtx.shadowColor = 'transparent';
+        simCtx.lineWidth = 2;
+        simCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        simCtx.stroke();
+
+        // Ішіндегі таңба
+        simCtx.fillStyle = '#ffffff';
+        simCtx.font = `800 ${radius > 17 ? 19 : 15}px "Inter", sans-serif`;
+        simCtx.textAlign = 'center';
+        simCtx.textBaseline = 'middle';
+        simCtx.fillText(isPos ? '+' : isNeg ? '−' : '0', cx, cy + 0.5);
+
+        // Заряд жапсырмасы
+        const tag = `${nameLabel}: ${formatSigned(qVal, 1)} мкКл`;
+        simCtx.font = '700 11px "JetBrains Mono", monospace';
+        const tw = simCtx.measureText(tag).width + 12;
+        const ty = cy + radius + 16 > simHeight - 16 ? cy - radius - 16 : cy + radius + 16;
+        const tx = Math.max(tw / 2 + 6, Math.min(simWidth - tw / 2 - 6, cx));
+
+        simCtx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        simCtx.strokeStyle = isPos ? 'rgba(185, 28, 28, 0.4)' : isNeg ? 'rgba(29, 78, 216, 0.4)' : 'rgba(100, 116, 139, 0.4)';
+        simCtx.lineWidth = 1.25;
+        roundRectPath(simCtx, tx - tw / 2, ty - 10, tw, 20, 6);
+        simCtx.fill();
+        simCtx.stroke();
+
+        simCtx.fillStyle = isPos ? '#991b1b' : isNeg ? '#1e40af' : '#334155';
+        simCtx.fillText(tag, tx, ty + 0.5);
+        simCtx.restore();
+      }
+
+      function renderSimulation() {
+        simCtx.clearRect(0, 0, simWidth, simHeight);
+
+        // Орта түсі (диэлектрик болғанда жеңіл физикалық реңк)
+        const bgGrad = simCtx.createLinearGradient(0, 0, 0, simHeight);
+        if (state.epsilon > 10) {
+          bgGrad.addColorStop(0, '#f0f9ff');
+          bgGrad.addColorStop(1, '#e0f2fe');
+        } else if (state.epsilon > 1.5) {
+          bgGrad.addColorStop(0, '#fefce8');
+          bgGrad.addColorStop(1, '#fef9c3');
+        } else {
+          bgGrad.addColorStop(0, '#f8fafc');
+          bgGrad.addColorStop(1, '#f1f5f9');
+        }
+        simCtx.fillStyle = bgGrad;
+        simCtx.fillRect(0, 0, simWidth, simHeight);
+
+        if (state.showGrid) drawGrid();
+        if (state.showFieldLines) drawElectricFieldLines();
+
+        const c1 = worldToCanvas(state.p1.x, state.p1.y);
+        const c2 = worldToCanvas(state.p2.x, state.p2.y);
+        const vecData = computeForceVectors();
+
+        drawDistanceRuler(c1, c2, vecData.r);
+
+        // Күш векторлары (нақты векторлық формуладан алынған бағыт!)
+        if (state.showVectors && vecData.mag > 0) {
+          const isAttract = state.q1 * state.q2 < 0;
+          const radius = getChargeRadiusPx();
+          const maxLen = Math.min(simWidth * 0.24, 115);
+          const logLen = 26 + 20 * Math.log10(1 + vecData.mag * 1.4);
+          let vecLen = Math.max(24, Math.min(maxLen, logLen));
+
+          const screenDist = Math.hypot(c2.x - c1.x, c2.y - c1.y);
+          if (isAttract) {
+            const maxNoOverlap = Math.max(16, (screenDist - 2 * radius) * 0.45);
+            vecLen = Math.min(vecLen, maxNoOverlap);
+          }
+
+          const color = isAttract ? '#047857' : '#c2410c';
+          drawForceArrow(c1, vecData.f1, vecLen, color, 'F⃗₂→₁');
+          drawForceArrow(c2, vecData.f2, vecLen, color, 'F⃗₁→₂');
+        }
+
+        drawFieldProbe();
+        drawCharge(c1.x, c1.y, state.q1, 'q₁', state.dragging === 'q1');
+        drawCharge(c2.x, c2.y, state.q2, 'q₂', state.dragging === 'q2');
+      }
+
+      /* =========================================================================
+       * 10. ГРАФИКТІ СЫЗУ: F(r) ЖӘНЕ F(1/r²) СЫЗЫҚТЫҚ АППРОКСИМАЦИЯСЫ
+       * ========================================================================= */
+      function niceCeiling(val) {
+        if (!Number.isFinite(val) || val <= 0) return 10;
+        const exp = Math.floor(Math.log10(val));
+        const base = Math.pow(10, exp);
+        const frac = val / base;
+        if (frac <= 1.2) return 1.2 * base;
+        if (frac <= 2) return 2 * base;
+        if (frac <= 2.5) return 2.5 * base;
+        if (frac <= 5) return 5 * base;
+        return 10 * base;
+      }
+
+      function renderGraph() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = graphCanvas.width / dpr;
+        const h = graphCanvas.height / dpr;
+        graphCtx.clearRect(0, 0, w, h);
+
+        const padL = 62;
+        const padR = 24;
+        const padT = 18;
+        const padB = 42;
+        const plotW = Math.max(80, w - padL - padR);
+        const plotH = Math.max(60, h - padT - padB);
+
+        const rCurrM = getDistanceMeters();
+        const fCurr = computeForceMagnitude(state.q1, state.q2, rCurrM, state.epsilon);
+        const slope = (K_COULOMB * Math.abs(state.q1 * MICRO * state.q2 * MICRO)) / state.epsilon; // Н·м²
+
+        graphSlopeInfo.textContent = `Бұрыштық коэффициент: k|q₁q₂|/ε = ${slope < 0.01 && slope > 0 ? slope.toExponential(2) : slope.toFixed(4)} Н·м²`;
+
+        const isLin = state.graphMode === 'F_invR2';
+        const hasForce = slope > 1e-18;
+
+        // X осінің ауқымы
+        let xMin, xMax;
+        if (isLin) {
+          // 1/r² (м⁻²): r = 20 см -> 25 м⁻², r = 2 см -> 2500 м⁻²
+          const currInv = 1 / (rCurrM * rCurrM);
+          let maxMeasInv = 0;
+          for (const m of state.measurements) {
+            if (m.invR2 > maxMeasInv) maxMeasInv = m.invR2;
+          }
+          xMin = 0;
+          xMax = niceCeiling(Math.max(currInv * 1.25, maxMeasInv * 1.15, 400));
+        } else {
+          xMin = 0.02;
+          xMax = 0.20;
+        }
+
+        // Y осінің ауқымы
+        let yMax;
+        if (!hasForce) {
+          yMax = 10;
+        } else if (isLin) {
+          let maxMeasF = 0;
+          for (const m of state.measurements) {
+            if (m.F > maxMeasF) maxMeasF = m.F;
+          }
+          yMax = niceCeiling(Math.max(slope * xMax, fCurr * 1.2, maxMeasF * 1.15, 0.5));
+        } else {
+          const refF = computeForceMagnitude(state.q1, state.q2, 0.055, state.epsilon);
+          yMax = niceCeiling(Math.max(fCurr * 1.4, refF * 1.15, 0.5));
+        }
+
+        const xToPx = (xv) => padL + ((xv - xMin) / (xMax - xMin)) * plotW;
+        const yToPx = (yv) => padT + plotH - (yv / yMax) * plotH;
+
+        // Ішкі фон
+        graphCtx.fillStyle = '#f8fafc';
+        graphCtx.fillRect(padL, padT, plotW, plotH);
+
+        // Y торы және белгілері
+        graphCtx.strokeStyle = '#e2e8f0';
+        graphCtx.lineWidth = 1;
+        graphCtx.font = '600 10.5px "JetBrains Mono", monospace';
+        graphCtx.fillStyle = '#475569';
+        graphCtx.textAlign = 'right';
+        graphCtx.textBaseline = 'middle';
+
+        const yTicks = 5;
+        for (let i = 0; i <= yTicks; i++) {
+          const val = (yMax * i) / yTicks;
+          const py = yToPx(val);
+          graphCtx.beginPath();
+          graphCtx.moveTo(padL, py);
+          graphCtx.lineTo(padL + plotW, py);
+          graphCtx.stroke();
+          const txt = val >= 100 ? val.toFixed(0) : val >= 10 ? val.toFixed(1) : val >= 0.1 ? val.toFixed(2) : val.toFixed(3);
+          graphCtx.fillText(txt, padL - 8, py);
+        }
+
+        // X торы және белгілері
+        graphCtx.textAlign = 'center';
+        graphCtx.textBaseline = 'top';
+        if (isLin) {
+          const xTicks = 5;
+          for (let i = 0; i <= xTicks; i++) {
+            const val = (xMax * i) / xTicks;
+            const px = xToPx(val);
+            graphCtx.beginPath();
+            graphCtx.moveTo(px, padT);
+            graphCtx.lineTo(px, padT + plotH);
+            graphCtx.stroke();
+            graphCtx.fillText(Math.round(val).toString(), px, padT + plotH + 7);
+          }
+        } else {
+          for (let cm = 2; cm <= 20; cm += 2) {
+            const px = xToPx(cm * CM_TO_M);
+            graphCtx.beginPath();
+            graphCtx.moveTo(px, padT);
+            graphCtx.lineTo(px, padT + plotH);
+            graphCtx.stroke();
+            graphCtx.fillText(`${cm}`, px, padT + plotH + 7);
+          }
+        }
+
+        // Осьтер
+        graphCtx.strokeStyle = '#334155';
+        graphCtx.lineWidth = 1.6;
+        graphCtx.beginPath();
+        graphCtx.moveTo(padL, padT);
+        graphCtx.lineTo(padL, padT + plotH);
+        graphCtx.lineTo(padL + plotW, padT + plotH);
+        graphCtx.stroke();
+
+        // Ось атаулары
+        graphCtx.fillStyle = '#0f172a';
+        graphCtx.font = '700 11.5px "Inter", sans-serif';
+        graphCtx.textAlign = 'center';
+        graphCtx.fillText(isLin ? 'Кері квадрат 1/r² (м⁻²)' : 'Арақашықтық r (см)', padL + plotW / 2, h - 14);
+
+        graphCtx.save();
+        graphCtx.translate(15, padT + plotH / 2);
+        graphCtx.rotate(-Math.PI / 2);
+        graphCtx.fillText('Кулон күші F (Н)', 0, 0);
+        graphCtx.restore();
+
+        // График аймағын шектеу
+        graphCtx.save();
+        graphCtx.beginPath();
+        graphCtx.rect(padL, padT, plotW, plotH);
+        graphCtx.clip();
+
+        if (hasForce) {
+          if (isLin) {
+            // F = slope * (1/r²) түзу сызығы
+            const xEnd = xMax;
+            const yEnd = slope * xEnd;
+            graphCtx.beginPath();
+            graphCtx.moveTo(xToPx(0), yToPx(0));
+            graphCtx.lineTo(xToPx(xEnd), yToPx(yEnd));
+            graphCtx.strokeStyle = '#4338ca';
+            graphCtx.lineWidth = 2.6;
+            graphCtx.stroke();
+          } else {
+            // F(r) гиперболасы + нәзік аудан градиенті
+            const samples = 160;
+            graphCtx.beginPath();
+            for (let i = 0; i <= samples; i++) {
+              const rM = xMin + ((xMax - xMin) * i) / samples;
+              const fv = Math.min(yMax * 1.35, computeForceMagnitude(state.q1, state.q2, rM, state.epsilon));
+              const px = xToPx(rM);
+              const py = yToPx(fv);
+              if (i === 0) {
+                graphCtx.moveTo(px, padT + plotH);
+                graphCtx.lineTo(px, py);
+              } else {
+                graphCtx.lineTo(px, py);
+              }
+            }
+            graphCtx.lineTo(xToPx(xMax), padT + plotH);
+            graphCtx.closePath();
+            const areaGrad = graphCtx.createLinearGradient(0, padT, 0, padT + plotH);
+            areaGrad.addColorStop(0, 'rgba(67, 56, 202, 0.22)');
+            areaGrad.addColorStop(1, 'rgba(67, 56, 202, 0.02)');
+            graphCtx.fillStyle = areaGrad;
+            graphCtx.fill();
+
+            graphCtx.beginPath();
+            for (let i = 0; i <= samples; i++) {
+              const rM = xMin + ((xMax - xMin) * i) / samples;
+              const fv = computeForceMagnitude(state.q1, state.q2, rM, state.epsilon);
+              const px = xToPx(rM);
+              const py = yToPx(Math.min(yMax * 1.4, fv));
+              if (i === 0) graphCtx.moveTo(px, py);
+              else graphCtx.lineTo(px, py);
+            }
+            graphCtx.strokeStyle = '#4338ca';
+            graphCtx.lineWidth = 2.6;
+            graphCtx.stroke();
+          }
+        } else {
+          graphCtx.beginPath();
+          graphCtx.moveTo(padL, padT + plotH - 1);
+          graphCtx.lineTo(padL + plotW, padT + plotH - 1);
+          graphCtx.strokeStyle = '#94a3b8';
+          graphCtx.lineWidth = 2.5;
+          graphCtx.stroke();
+
+          graphCtx.fillStyle = '#475569';
+          graphCtx.font = '700 12px "Inter", sans-serif';
+          graphCtx.textAlign = 'center';
+          graphCtx.fillText('Зарядтардың бірі 0-ге тең — F = 0 Н', padL + plotW / 2, padT + plotH / 2);
+        }
+
+        // Кестеге қосылған тәжірибелік нүктелер
+        for (const m of state.measurements) {
+          const xv = isLin ? m.invR2 : m.rM;
+          if (xv >= xMin && xv <= xMax && m.F <= yMax) {
+            const mx = xToPx(xv);
+            const my = yToPx(m.F);
+            graphCtx.fillStyle = '#0284c7';
+            graphCtx.strokeStyle = '#ffffff';
+            graphCtx.lineWidth = 1.8;
+            graphCtx.beginPath();
+            graphCtx.arc(mx, my, 4.5, 0, Math.PI * 2);
+            graphCtx.fill();
+            graphCtx.stroke();
+          }
+        }
+
+        // Ағымдағы нүкте
+        const currXVal = isLin ? 1 / (rCurrM * rCurrM) : rCurrM;
+        const currX = xToPx(Math.min(xMax, Math.max(xMin, currXVal)));
+        const currY = yToPx(Math.min(yMax, fCurr));
+
+        graphCtx.setLineDash([4, 4]);
+        graphCtx.strokeStyle = 'rgba(225, 29, 72, 0.65)';
+        graphCtx.lineWidth = 1.4;
+        graphCtx.beginPath();
+        graphCtx.moveTo(currX, padT + plotH);
+        graphCtx.lineTo(currX, currY);
+        graphCtx.lineTo(padL, currY);
+        graphCtx.stroke();
+        graphCtx.setLineDash([]);
+
+        graphCtx.fillStyle = 'rgba(225, 29, 72, 0.22)';
+        graphCtx.beginPath();
+        graphCtx.arc(currX, currY, 10.5, 0, Math.PI * 2);
+        graphCtx.fill();
+
+        graphCtx.fillStyle = '#e11d48';
+        graphCtx.strokeStyle = '#ffffff';
+        graphCtx.lineWidth = 2;
+        graphCtx.beginPath();
+        graphCtx.arc(currX, currY, 5.2, 0, Math.PI * 2);
+        graphCtx.fill();
+        graphCtx.stroke();
+
+        graphCtx.restore();
+
+        // Ағымдағы нүктенің координата жапсырмасы
+        const ptTxt = isLin
+          ? `(${Math.round(1 / (rCurrM * rCurrM))} м⁻²; ${formatForce(fCurr)} Н)`
+          : `(${(rCurrM * 100).toFixed(1)} см; ${formatForce(fCurr)} Н)`;
+        graphCtx.font = '700 10.5px "JetBrains Mono", monospace';
+        const lw = graphCtx.measureText(ptTxt).width + 12;
+        let bx = currX + 10;
+        if (bx + lw > w - 8) bx = currX - lw - 10;
+        let by = currY - 25;
+        if (by < padT + 4) by = currY + 10;
+
+        graphCtx.fillStyle = '#0f172a';
+        roundRectPath(graphCtx, bx, by, lw, 20, 6);
+        graphCtx.fill();
+        graphCtx.fillStyle = '#ffffff';
+        graphCtx.textAlign = 'left';
+        graphCtx.textBaseline = 'middle';
+        graphCtx.fillText(ptTxt, bx + 6, by + 10.5);
+      }
+
+      /* =========================================================================
+       * 11. UI, ТЕЛЕМЕТРИЯ ЖӘНЕ НАҚТЫ УАҚЫТТАҒЫ КЕСТЕНІ ЖАҢАРТУ
+       * ========================================================================= */
+      function updateProbeBar() {
+        if (!state.showProbe) {
+          probeReadoutBar.classList.add('hidden');
+          return;
+        }
+        probeReadoutBar.classList.remove('hidden');
+
+        // Егер меңзер алаңда болмаса, екі зарядтың орта нүктесіндегі нақты өрісті көрсетеді
+        const px = state.probeWorld.active ? state.probeWorld.x : (state.p1.x + state.p2.x) / 2;
+        const py = state.probeWorld.active ? state.probeWorld.y : (state.p1.y + state.p2.y) / 2;
+        const tag = state.probeWorld.active ? 'Зонд' : 'Орта нүкте';
+        const res = computeFieldAndPotentialAt(px, py);
+
+        const coordStr = `(${(px * 100).toFixed(1)}; ${(py * 100).toFixed(1)}) см`;
+        if (!res.valid) {
+          probeValues.textContent = `${tag} ${coordStr} → Заряд центріне тым жақын (r → 0)`;
+        } else {
+          probeValues.textContent = `${tag} ${coordStr} → |E⃗| = ${formatFieldStrength(res.E)}, φ = ${formatPotential(res.phi)}`;
+        }
+      }
+
+      function updateTelemetryAndControls() {
+        const vec = computeForceVectors();
+        const rM = vec.r;
+        const rCm = rM / CM_TO_M;
+        const invR2 = rM > 0 ? 1 / (rM * rM) : 0;
+        const inter = getInteractionInfo(state.q1, state.q2);
+
+        // SI белгілері
+        siQ1.textContent = `SI: ${formatSigned(state.q1, 2)} × 10⁻⁶ Кл`;
+        siQ2.textContent = `SI: ${formatSigned(state.q2, 2)} × 10⁻⁶ Кл`;
+        siR.textContent = `SI: ${rM.toFixed(3)} м (1/r² = ${Math.round(invR2)} м⁻²)`;
+
+        // Түс индикаторлары
+        const qColor = (q) => q > 0 ? 'text-red-600' : q < 0 ? 'text-blue-600' : 'text-slate-600';
+        const qDot = (q) => q > 0 ? 'bg-red-600' : q < 0 ? 'bg-blue-600' : 'bg-slate-400';
+        dotQ1.className = `w-3 h-3 rounded-full inline-block shrink-0 ${qDot(state.q1)}`;
+        dotQ2.className = `w-3 h-3 rounded-full inline-block shrink-0 ${qDot(state.q2)}`;
+        sliderQ1.className = `w-full charge-slider ${qColor(state.q1)}`;
+        sliderQ2.className = `w-full charge-slider ${qColor(state.q2)}`;
+
+        // Сырғытпалар мен сандық өрістерді синхрондау (пайдаланушы теріп жатқан өріске кедергі келтірмей)
+        sliderQ1.value = state.q1;
+        sliderQ2.value = state.q2;
+        sliderR.value = Math.min(LIMITS.rMaxCm, Math.max(LIMITS.rMinCm, rCm)).toFixed(1);
+
+        if (document.activeElement !== inputQ1) inputQ1.value = state.q1.toFixed(1);
+        if (document.activeElement !== inputQ2) inputQ2.value = state.q2.toFixed(1);
+        if (document.activeElement !== inputR) inputR.value = rCm.toFixed(1);
+
+        // Күш көрсеткіштері
+        forceValueDisplay.textContent = formatForce(vec.mag);
+        forceSciDisplay.textContent = formatScientific(vec.mag, 'Н');
+
+        vecF1Display.textContent = `(${formatSigned(vec.f1.x, 2)}; ${formatSigned(vec.f1.y, 2)}) Н`;
+        vecF2Display.textContent = `(${formatSigned(vec.f2.x, 2)}; ${formatSigned(vec.f2.y, 2)}) Н`;
+
+        const epsStr = state.epsilon === 1 ? '1' : String(state.epsilon);
+        formulaSubstitution.textContent =
+          `F = (8.988×10⁹) · |(${formatSigned(state.q1, 1)}×10⁻⁶)·(${formatSigned(state.q2, 1)}×10⁻⁶)| / (${epsStr} · ${rM.toFixed(3)}²) = ${formatForce(vec.mag)} Н`;
+
+        // Әсерлесу сипатының белгісі
+        interactionBadge.textContent = inter.label;
+        if (inter.key === 'attract') {
+          interactionBadge.className = 'absolute bottom-3 left-3 pointer-events-none px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm border bg-emerald-50/95 border-emerald-400 text-emerald-900';
+        } else if (inter.key === 'repel') {
+          interactionBadge.className = 'absolute bottom-3 left-3 pointer-events-none px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm border bg-orange-50/95 border-orange-400 text-orange-900';
+        } else {
+          interactionBadge.className = 'absolute bottom-3 left-3 pointer-events-none px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm border bg-slate-100/95 border-slate-300 text-slate-700';
+        }
+
+        updateProbeBar();
+        updateLiveTableRow(rM, invR2, vec.mag, inter);
+      }
+
+      // Кестенің жоғарғы «Ағымдағы күй» жолын нақты уақытта жаңарту
+      function updateLiveTableRow(rM, invR2, F, inter) {
+        const liveRow = document.getElementById('liveMeasureRow');
+        if (!liveRow) return;
+        const badgeCls = inter.key === 'attract'
+          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+          : inter.key === 'repel'
+            ? 'bg-orange-50 text-orange-800 border-orange-300'
+            : 'bg-slate-100 text-slate-700 border-slate-300';
+
+        liveRow.innerHTML = `
+          <td class="py-2.5 px-4 font-mono text-xs font-bold text-indigo-700">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              LIVE
+            </span>
+          </td>
+          <td class="py-2.5 px-4 font-mono text-xs">
+            <span class="font-bold ${state.q1 > 0 ? 'text-red-700' : state.q1 < 0 ? 'text-blue-700' : 'text-slate-700'}">${formatSigned(state.q1, 1)} мкКл</span>
+            <div class="text-[11px] text-slate-500">${formatSigned(state.q1, 2)}×10⁻⁶ Кл</div>
+          </td>
+          <td class="py-2.5 px-4 font-mono text-xs">
+            <span class="font-bold ${state.q2 > 0 ? 'text-red-700' : state.q2 < 0 ? 'text-blue-700' : 'text-slate-700'}">${formatSigned(state.q2, 1)} мкКл</span>
+            <div class="text-[11px] text-slate-500">${formatSigned(state.q2, 2)}×10⁻⁶ Кл</div>
+          </td>
+          <td class="py-2.5 px-4 font-mono text-xs">
+            <span class="font-bold text-slate-900">${(rM * 100).toFixed(1)} см</span>
+            <div class="text-[11px] text-slate-500">${rM.toFixed(3)} м</div>
+          </td>
+          <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-800">${Math.round(invR2)}</td>
+          <td class="py-2.5 px-4 font-mono text-xs text-slate-700">${state.epsilon}</td>
+          <td class="py-2.5 px-4 font-mono text-sm font-extrabold text-indigo-800">${formatForce(F)} Н</td>
+          <td class="py-2.5 px-4">
+            <span class="inline-flex px-2 py-0.5 rounded-lg text-xs font-bold border ${badgeCls}">${inter.short}</span>
+          </td>
+          <td class="py-2.5 px-4 text-right text-[11px] font-semibold text-indigo-700 no-print">Ағымдағы</td>
+        `;
+      }
+
+      function renderMeasurementTable() {
+        measureCountBadge.textContent = `${state.measurements.length} жазба`;
+
+        const savedRows = state.measurements.map((m, idx) => {
+          const badgeCls = m.typeKey === 'attract'
+            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+            : m.typeKey === 'repel'
+              ? 'bg-orange-50 text-orange-800 border-orange-300'
+              : 'bg-slate-100 text-slate-700 border-slate-300';
+
+          return `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="py-2.5 px-4 font-mono text-xs font-bold text-slate-600">${idx + 1}</td>
+              <td class="py-2.5 px-4 font-mono text-xs">
+                <span class="font-bold ${m.q1 > 0 ? 'text-red-700' : m.q1 < 0 ? 'text-blue-700' : 'text-slate-700'}">${formatSigned(m.q1, 1)} мкКл</span>
+                <div class="text-[11px] text-slate-500">${formatSigned(m.q1, 2)}×10⁻⁶ Кл</div>
+              </td>
+              <td class="py-2.5 px-4 font-mono text-xs">
+                <span class="font-bold ${m.q2 > 0 ? 'text-red-700' : m.q2 < 0 ? 'text-blue-700' : 'text-slate-700'}">${formatSigned(m.q2, 1)} мкКл</span>
+                <div class="text-[11px] text-slate-500">${formatSigned(m.q2, 2)}×10⁻⁶ Кл</div>
+              </td>
+              <td class="py-2.5 px-4 font-mono text-xs">
+                <span class="font-bold text-slate-900">${(m.rM * 100).toFixed(1)} см</span>
+                <div class="text-[11px] text-slate-500">${m.rM.toFixed(3)} м</div>
+              </td>
+              <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-800">${Math.round(m.invR2)}</td>
+              <td class="py-2.5 px-4 font-mono text-xs text-slate-700">${m.epsilon}</td>
+              <td class="py-2.5 px-4 font-mono text-sm font-extrabold text-slate-900">${formatForce(m.F)} Н</td>
+              <td class="py-2.5 px-4">
+                <span class="inline-flex px-2 py-0.5 rounded-lg text-xs font-bold border ${badgeCls}">${m.typeShort}</span>
+              </td>
+              <td class="py-2.5 px-4 text-right no-print">
+                <button type="button" data-delete-idx="${idx}" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition" title="Жазбаны өшіру" aria-label="Өлшеуді өшіру">
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        const emptyNote = state.measurements.length === 0 ? `
+          <tr>
+            <td colspan="9" class="py-5 px-4 text-center text-slate-500 text-xs sm:text-sm">
+              Тіркелген өлшеулер әзірге жоқ. Параметрлерді реттеп, <strong class="text-indigo-700">«Өлшеуді кестеге қосу»</strong> батырмасын басыңыз.
+            </td>
+          </tr>
+        ` : '';
+
+        measureTableBody.innerHTML = `<tr id="liveMeasureRow" class="bg-indigo-50/50 border-b-2 border-indigo-200"></tr>${savedRows}${emptyNote}`;
+        updateSummaryStats();
+        state.dirty = true;
+      }
+
+      function updateSummaryStats() {
+        const quizStr = state.quizScore
+          ? `${state.quizScore.correct}/${state.quizScore.total} (${state.quizScore.percent}%)`
+          : 'тапсырылмаған';
+        summaryStats.textContent = `Өлшеу: ${state.measurements.length} • Тапсырма: ${state.completedTasks.size}/${RESEARCH_TASKS.length} • Тест: ${quizStr}`;
+      }
+
+      /* =========================================================================
+       * 12. БІРҚАЛЫПТЫ АНИМАЦИЯ ЦИКЛІ (requestAnimationFrame)
+       * ========================================================================= */
+      function startSmoothTransition(target) {
+        state.anim = {
+          startTime: performance.now(),
+          duration: 260,
+          from: {
+            q1: state.q1,
+            q2: state.q2,
+            p1x: state.p1.x,
+            p1y: state.p1.y,
+            p2x: state.p2.x,
+            p2y: state.p2.y,
+          },
+          to: target,
+        };
+        state.dirty = true;
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function animationLoop(now) {
+        try {
+          if (state.anim) {
+            const elapsed = now - state.anim.startTime;
+            const t = Math.min(1, elapsed / state.anim.duration);
+            const e = easeOutCubic(t);
+            const { from, to } = state.anim;
+
+            state.q1 = from.q1 + (to.q1 - from.q1) * e;
+            state.q2 = from.q2 + (to.q2 - from.q2) * e;
+            state.p1.x = from.p1x + (to.p1x - from.p1x) * e;
+            state.p1.y = from.p1y + (to.p1y - from.p1y) * e;
+            state.p2.x = from.p2x + (to.p2x - from.p2x) * e;
+            state.p2.y = from.p2y + (to.p2y - from.p2y) * e;
+
+            if (t >= 1) {
+              // Соңғы мәндерді дәл бекіту (дөңгелектеу қатесіз)
+              state.q1 = to.q1;
+              state.q2 = to.q2;
+              state.p1 = { x: to.p1x, y: to.p1y };
+              state.p2 = { x: to.p2x, y: to.p2y };
+              state.anim = null;
+            }
+            state.dirty = true;
+          }
+
+          if (state.dirty) {
+            state.dirty = false;
+            updateTelemetryAndControls();
+            renderSimulation();
+            renderGraph();
+          }
+        } catch (err) {
+          console.error('Анимация циклінің қатесі:', err);
+        }
+        requestAnimationFrame(animationLoop);
+      }
+
+      /* =========================================================================
+       * 13. ЗАРЯДТАРДЫ СҮЙРЕУ ЖӘНЕ ӨРІС ЗОНДЫ (MOUSE + TOUCH)
+       * ========================================================================= */
+      function getCanvasPoint(evt) {
+        const rect = simCanvas.getBoundingClientRect();
+        const touch = evt.touches && evt.touches[0];
+        const clientX = touch ? touch.clientX : evt.clientX;
+        const clientY = touch ? touch.clientY : evt.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      function setDistanceMeters(targetR) {
+        const rMinM = LIMITS.rMinCm * CM_TO_M;
+        const rMaxM = LIMITS.rMaxCm * CM_TO_M;
+        const rClamped = Math.max(rMinM, Math.min(rMaxM, targetR));
+
+        const mx = (state.p1.x + state.p2.x) / 2;
+        const my = (state.p1.y + state.p2.y) / 2;
+        const dx = state.p2.x - state.p1.x;
+        const dy = state.p2.y - state.p1.y;
+        const ang = Math.hypot(dx, dy) > 1e-6 ? Math.atan2(dy, dx) : 0;
+
+        let p1x = mx - (rClamped / 2) * Math.cos(ang);
+        let p1y = my - (rClamped / 2) * Math.sin(ang);
+        let p2x = mx + (rClamped / 2) * Math.cos(ang);
+        let p2y = my + (rClamped / 2) * Math.sin(ang);
+
+        const b = getWorldBounds();
+        if (Math.abs(rClamped * Math.sin(ang)) > (b.maxY - b.minY)) {
+          p1x = -rClamped / 2; p1y = 0;
+          p2x = rClamped / 2;  p2y = 0;
+        } else {
+          const minX = Math.min(p1x, p2x), maxX = Math.max(p1x, p2x);
+          const minY = Math.min(p1y, p2y), maxY = Math.max(p1y, p2y);
+          if (minX < b.minX) { const s = b.minX - minX; p1x += s; p2x += s; }
+          if (maxX > b.maxX) { const s = maxX - b.maxX; p1x -= s; p2x -= s; }
+          if (minY < b.minY) { const s = b.minY - minY; p1y += s; p2y += s; }
+          if (maxY > b.maxY) { const s = maxY - b.maxY; p1y -= s; p2y -= s; }
+        }
+
+        state.p1 = { x: p1x, y: p1y };
+        state.p2 = { x: p2x, y: p2y };
+      }
+
+      function handlePointerDown(evt) {
+        const pt = getCanvasPoint(evt);
+        const c1 = worldToCanvas(state.p1.x, state.p1.y);
+        const c2 = worldToCanvas(state.p2.x, state.p2.y);
+
+        const hitRadius = Math.max(34, getChargeRadiusPx() + 14);
+        const d1 = Math.hypot(pt.x - c1.x, pt.y - c1.y);
+        const d2 = Math.hypot(pt.x - c2.x, pt.y - c2.y);
+
+        if (d1 <= hitRadius || d2 <= hitRadius) {
+          if (evt.cancelable) evt.preventDefault();
+          state.anim = null;
+          const chosen = d1 <= d2 ? 'q1' : 'q2';
+          state.dragging = chosen;
+          const wPt = canvasToWorld(pt.x, pt.y);
+          const target = chosen === 'q1' ? state.p1 : state.p2;
+          state.dragOffset = { x: target.x - wPt.x, y: target.y - wPt.y };
+          state.dirty = true;
+        } else if (state.showProbe) {
+          // Бос орынды басса — зондты сол нүктеге қою (телефонда ыңғайлы)
+          const wPt = canvasToWorld(pt.x, pt.y);
+          state.probeWorld = { x: wPt.x, y: wPt.y, active: true };
+          state.dirty = true;
+        }
+      }
+
+      function handlePointerMove(evt) {
+        const pt = getCanvasPoint(evt);
+        const wPt = canvasToWorld(pt.x, pt.y);
+
+        if (!state.dragging) {
+          // Тінтуірмен зондты нақты уақытта жылжыту
+          if (!evt.touches && state.showProbe && evt.target === simCanvas) {
+            state.probeWorld = { x: wPt.x, y: wPt.y, active: true };
+            state.dirty = true;
+          }
+          return;
+        }
+
+        if (evt.cancelable) evt.preventDefault();
+        const b = getWorldBounds();
+        let nx = Math.max(b.minX, Math.min(b.maxX, wPt.x + state.dragOffset.x));
+        let ny = Math.max(b.minY, Math.min(b.maxY, wPt.y + state.dragOffset.y));
+
+        const other = state.dragging === 'q1' ? state.p2 : state.p1;
+        const dx = nx - other.x;
+        const dy = ny - other.y;
+        const dist = Math.hypot(dx, dy);
+
+        const rMinM = LIMITS.rMinCm * CM_TO_M;
+        const rMaxM = LIMITS.rMaxCm * CM_TO_M;
+
+        // Арақашықтықтың [2.0 см, 20.0 см] физикалық диапазонын қатаң сақтау
+        if (dist < rMinM) {
+          const ang = dist > 1e-6 ? Math.atan2(dy, dx) : 0;
+          nx = other.x + Math.cos(ang) * rMinM;
+          ny = other.y + Math.sin(ang) * rMinM;
+        } else if (dist > rMaxM) {
+          const ang = Math.atan2(dy, dx);
+          nx = other.x + Math.cos(ang) * rMaxM;
+          ny = other.y + Math.sin(ang) * rMaxM;
+        }
+
+        nx = Math.max(b.minX, Math.min(b.maxX, nx));
+        ny = Math.max(b.minY, Math.min(b.maxY, ny));
+
+        if (state.dragging === 'q1') {
+          state.p1 = { x: nx, y: ny };
+        } else {
+          state.p2 = { x: nx, y: ny };
+        }
+        state.dirty = true;
+      }
+
+      function handlePointerUp() {
+        if (!state.dragging) return;
+        state.dragging = null;
+        state.dirty = true;
+      }
+
+      simCanvas.addEventListener('mousedown', handlePointerDown);
+      window.addEventListener('mousemove', handlePointerMove);
+      window.addEventListener('mouseup', handlePointerUp);
+      simCanvas.addEventListener('mouseleave', () => {
+        if (!state.dragging && state.probeWorld.active) {
+          state.probeWorld.active = false;
+          state.dirty = true;
+        }
+      });
+
+      simCanvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+      window.addEventListener('touchmove', handlePointerMove, { passive: false });
+      window.addEventListener('touchend', handlePointerUp);
+      window.addEventListener('touchcancel', handlePointerUp);
+
+      /* =========================================================================
+       * 14. ҚАТАҢ ЕНГІЗУ ВАЛИДАЦИЯСЫ (ҚАТЕ ЕНГІЗУГЕ ЖОЛ БЕРМЕУ)
+       * ========================================================================= */
+      function setFieldError(inputEl, errEl, msg) {
+        if (msg) {
+          errEl.textContent = msg;
+          errEl.classList.remove('hidden');
+          inputEl.classList.add('border-rose-500', 'ring-1', 'ring-rose-400');
+        } else {
+          errEl.textContent = '';
+          errEl.classList.add('hidden');
+          inputEl.classList.remove('border-rose-500', 'ring-1', 'ring-rose-400');
+        }
+      }
+
+      function bindValidatedNumericInput(inputEl, errEl, minVal, maxVal, unit, onValidApply, getCurrent) {
+        inputEl.addEventListener('input', () => {
+          const raw = inputEl.value.trim();
+          if (raw === '' || raw === '-' || raw === '+') {
+            setFieldError(inputEl, errEl, `Мән ${minVal} пен ${maxVal} ${unit} аралығында болуы тиіс.`);
+            return;
+          }
+          const num = Number(raw);
+          if (!Number.isFinite(num)) {
+            setFieldError(inputEl, errEl, 'Тек нақты сандық мән енгізіңіз.');
+            return;
+          }
+          if (num < minVal || num > maxVal) {
+            setFieldError(inputEl, errEl, `Шектен тыс мән! Рұқсат етілген диапазон: [${minVal}; ${maxVal}] ${unit}.`);
+            return;
+          }
+          setFieldError(inputEl, errEl, '');
+          state.anim = null;
+          onValidApply(num);
+          state.dirty = true;
+        });
+
+        inputEl.addEventListener('blur', () => {
+          const num = Number(inputEl.value.trim());
+          if (!Number.isFinite(num) || inputEl.value.trim() === '') {
+            inputEl.value = getCurrent().toFixed(1);
+            setFieldError(inputEl, errEl, '');
+            showToast(`Қате мән қалпына келтірілді (${minVal}..${maxVal} ${unit})`, 'error');
+            return;
+          }
+          const clamped = Math.max(minVal, Math.min(maxVal, num));
+          if (clamped !== num) {
+            showToast(`Мән шекаралық ${clamped.toFixed(1)} ${unit} шамасына түзетілді`, 'info');
+          }
+          setFieldError(inputEl, errEl, '');
+          state.anim = null;
+          onValidApply(clamped);
+          inputEl.value = clamped.toFixed(1);
+          state.dirty = true;
+        });
+      }
+
+      bindValidatedNumericInput(
+        inputQ1, errQ1, LIMITS.qMin, LIMITS.qMax, 'мкКл',
+        (v) => { state.q1 = v; },
+        () => state.q1
+      );
+      bindValidatedNumericInput(
+        inputQ2, errQ2, LIMITS.qMin, LIMITS.qMax, 'мкКл',
+        (v) => { state.q2 = v; },
+        () => state.q2
+      );
+      bindValidatedNumericInput(
+        inputR, errR, LIMITS.rMinCm, LIMITS.rMaxCm, 'см',
+        (v) => { setDistanceMeters(v * CM_TO_M); },
+        () => getDistanceMeters() / CM_TO_M
+      );
+
+      // Сырғытпалар
+      sliderQ1.addEventListener('input', (e) => {
+        state.anim = null;
+        state.q1 = parseFloat(e.target.value);
+        setFieldError(inputQ1, errQ1, '');
+        state.dirty = true;
+      });
+      sliderQ2.addEventListener('input', (e) => {
+        state.anim = null;
+        state.q2 = parseFloat(e.target.value);
+        setFieldError(inputQ2, errQ2, '');
+        state.dirty = true;
+      });
+      sliderR.addEventListener('input', (e) => {
+        state.anim = null;
+        setDistanceMeters(parseFloat(e.target.value) * CM_TO_M);
+        setFieldError(inputR, errR, '');
+        state.dirty = true;
+      });
+
+      selectMedium.addEventListener('change', (e) => {
+        state.mediumKey = e.target.value;
+        state.epsilon = parseFloat(e.target.value);
+        state.dirty = true;
+        showToast(`Орта өзгертілді: ${MEDIUM_NAMES[state.mediumKey]} (ε = ${state.epsilon})`, 'info');
+      });
+
+      // Визуализация ауыстырғыштары
+      toggleFieldLines.addEventListener('change', (e) => { state.showFieldLines = e.target.checked; state.dirty = true; });
+      toggleVectors.addEventListener('change', (e) => { state.showVectors = e.target.checked; state.dirty = true; });
+      toggleGrid.addEventListener('change', (e) => { state.showGrid = e.target.checked; state.dirty = true; });
+      toggleProbe.addEventListener('change', (e) => { state.showProbe = e.target.checked; state.dirty = true; });
+
+      // Әдістемелік бөлімді жинау/ашу және басып шығару
+      btnToggleMethod.addEventListener('click', () => {
+        const hidden = methodContent.classList.toggle('hidden');
+        btnToggleMethod.setAttribute('aria-expanded', String(!hidden));
+        toggleMethodText.textContent = hidden ? 'Бөлімді ашу' : 'Бөлімді жинау';
+      });
+      btnPrintReport.addEventListener('click', () => {
+        methodContent.classList.remove('hidden');
+        btnToggleMethod.setAttribute('aria-expanded', 'true');
+        toggleMethodText.textContent = 'Бөлімді жинау';
+        window.print();
+      });
+
+      // График режимдерін ауыстыру
+      function setGraphMode(mode) {
+        state.graphMode = mode;
+        const isLin = mode === 'F_invR2';
+        tabGraphFr.setAttribute('aria-selected', String(!isLin));
+        tabGraphLin.setAttribute('aria-selected', String(isLin));
+        tabGraphFr.className = !isLin
+          ? 'px-3 py-1.5 rounded-lg bg-white text-indigo-800 shadow-sm transition'
+          : 'px-3 py-1.5 rounded-lg text-slate-700 hover:text-slate-900 transition';
+        tabGraphLin.className = isLin
+          ? 'px-3 py-1.5 rounded-lg bg-white text-indigo-800 shadow-sm transition'
+          : 'px-3 py-1.5 rounded-lg text-slate-700 hover:text-slate-900 transition';
+        graphSubtitle.textContent = isLin
+          ? 'F(1/r²) сызықтандырылған графигі: Кулон заңы орындалса, тәжірибелік нүктелер бас нүктеден өтетін түзу бойында жатады'
+          : 'F(r) тәуелділігі: арақашықтық артқан сайын Кулон күші кері квадраттық заңмен кемиді (F ~ 1/r²)';
+        state.dirty = true;
+      }
+      tabGraphFr.addEventListener('click', () => setGraphMode('Fr'));
+      tabGraphLin.addEventListener('click', () => setGraphMode('F_invR2'));
+
+      /* =========================================================================
+       * 15. НЕГІЗГІ ӘРЕКЕТ БАТЫРМАЛАРЫ (ҚОСУ, БАСТАПҚЫ КҮЙ, ТАЗАРТУ, ЭКСПОРТ)
+       * ========================================================================= */
+      btnAddMeasure.addEventListener('click', () => {
+        const rM = getDistanceMeters();
+        const invR2 = 1 / (rM * rM);
+        const F = computeForceMagnitude(state.q1, state.q2, rM, state.epsilon);
+        const inter = getInteractionInfo(state.q1, state.q2);
+
+        state.measurements.push({
+          q1: Number(state.q1.toFixed(2)),
+          q2: Number(state.q2.toFixed(2)),
+          rM,
+          invR2,
+          epsilon: state.epsilon,
+          F,
+          typeKey: inter.key,
+          typeShort: inter.short,
+        });
+
+        renderMeasurementTable();
+        showToast(`Өлшеу №${state.measurements.length} кестеге қосылды (F = ${formatForce(F)} Н)`);
+      });
+
+      btnReset.addEventListener('click', () => {
+        state.mediumKey = '1';
+        state.epsilon = 1.0;
+        selectMedium.value = '1';
+        state.showFieldLines = true;
+        state.showVectors = true;
+        state.showGrid = true;
+        state.showProbe = true;
+        toggleFieldLines.checked = true;
+        toggleVectors.checked = true;
+        toggleGrid.checked = true;
+        toggleProbe.checked = true;
+        setFieldError(inputQ1, errQ1, '');
+        setFieldError(inputQ2, errQ2, '');
+        setFieldError(inputR, errR, '');
+
+        startSmoothTransition({
+          q1: 4.0,
+          q2: -4.0,
+          p1x: -0.05,
+          p1y: 0,
+          p2x: 0.05,
+          p2y: 0,
+        });
+        showToast('Қондырғы бастапқы күйге келтірілді', 'info');
+      });
+
+      btnClearTable.addEventListener('click', () => {
+        if (state.measurements.length === 0) {
+          showToast('Өлшеу кестесі бос', 'info');
+          return;
+        }
+        state.measurements = [];
+        renderMeasurementTable();
+        showToast('Барлық өлшеу нәтижелері тазартылды', 'info');
+      });
+
+      measureTableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-delete-idx]');
+        if (!btn) return;
+        const idx = parseInt(btn.getAttribute('data-delete-idx'), 10);
+        if (!Number.isNaN(idx) && idx >= 0 && idx < state.measurements.length) {
+          state.measurements.splice(idx, 1);
+          renderMeasurementTable();
+          showToast('Өлшеу жазбасы өшірілді', 'info');
+        }
+      });
+
+      btnCopyTable.addEventListener('click', () => {
+        if (state.measurements.length === 0) {
+          showToast('Көшіру үшін алдымен өлшеу қосыңыз', 'error');
+          return;
+        }
+        const header = '№\tq1 (мкКл)\tq2 (мкКл)\tr (м)\t1/r^2 (м^-2)\tepsilon\tF (Н)\tСипаты';
+        const rows = state.measurements.map((m, i) =>
+          `${i + 1}\t${m.q1.toFixed(1)}\t${m.q2.toFixed(1)}\t${m.rM.toFixed(3)}\t${Math.round(m.invR2)}\t${m.epsilon}\t${formatForce(m.F)}\t${m.typeShort}`
+        );
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = [header, ...rows].join('\n');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Кесте деректері алмасу буферіне көшірілді!');
+        } catch (err) {
+          showToast('Көшіру сәтсіз аяқталды', 'error');
+        }
+      });
+
+      btnExportCSV.addEventListener('click', () => {
+        if (state.measurements.length === 0) {
+          showToast('CSV жүктеу үшін кемінде бір өлшеу қосыңыз', 'error');
+          return;
+        }
+        try {
+          const bom = '\uFEFF'; // Excel-де қазақша әріптер дұрыс ашылуы үшін UTF-8 BOM
+          const header = '№,q1_mkKl,q1_Kl,q2_mkKl,q2_Kl,r_m,inv_r2_m2,epsilon,F_N,Type';
+          const rows = state.measurements.map((m, i) =>
+            `${i + 1},${m.q1.toFixed(2)},${(m.q1 * MICRO).toExponential(3)},${m.q2.toFixed(2)},${(m.q2 * MICRO).toExponential(3)},${m.rM.toFixed(4)},${m.invR2.toFixed(2)},${m.epsilon},${m.F.toPrecision(6)},${m.typeShort}`
+          );
+          const blob = new Blob([bom + [header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'coulomb_law_measurements.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('CSV файлы жүктелді!');
+        } catch (err) {
+          showToast('CSV экспорттау кезінде қате шықты', 'error');
+        }
+      });
+
+      /* =========================================================================
+       * 16. 5 ЗЕРТТЕУ ТАПСЫРМАСЫ ЖӘНЕ 5 БАҚЫЛАУ СҰРАҒЫ
+       * ========================================================================= */
+      function renderTasks() {
+        tasksProgressBadge.textContent = `Орындалды: ${state.completedTasks.size} / ${RESEARCH_TASKS.length}`;
+        tasksList.innerHTML = RESEARCH_TASKS.map((task) => {
+          const done = state.completedTasks.has(task.id);
+          return `
+            <div class="rounded-xl border p-4 transition ${done ? 'bg-emerald-50/60 border-emerald-300' : 'bg-slate-50/70 border-slate-200'}">
+              <div class="flex items-start gap-3">
+                <input type="checkbox" data-task-check="${task.id}" ${done ? 'checked' : ''} aria-label="${task.id}-тапсырма орындалды" class="mt-1 w-4 h-4 rounded text-emerald-700 focus:ring-emerald-600 border-slate-300 cursor-pointer shrink-0" />
+                <div class="flex-1 space-y-2">
+                  <h3 class="text-sm font-extrabold ${done ? 'text-emerald-950 line-through decoration-emerald-500' : 'text-slate-900'}">
+                    ${task.id}. ${task.title}
+                  </h3>
+                  <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${task.desc}</p>
+                  <div class="flex flex-wrap items-center gap-2 pt-1 no-print">
+                    <button type="button" data-apply-preset="${task.id}" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold transition">
+                      Параметрлерді орнату
+                    </button>
+                    <button type="button" data-toggle-hint="${task.id}" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300 transition">
+                      Талдау және тексеру
+                    </button>
+                  </div>
+                  <div id="task-hint-${task.id}" class="hidden mt-2 p-3 rounded-xl bg-white border border-indigo-200 text-xs text-slate-800 leading-relaxed">
+                    <strong class="text-indigo-800">Теориялық тексеру:</strong> ${task.hint}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        updateSummaryStats();
+      }
+
+      tasksList.addEventListener('change', (e) => {
+        const cb = e.target.closest('input[data-task-check]');
+        if (!cb) return;
+        const id = parseInt(cb.getAttribute('data-task-check'), 10);
+        if (cb.checked) state.completedTasks.add(id);
+        else state.completedTasks.delete(id);
+        renderTasks();
+      });
+
+      tasksList.addEventListener('click', (e) => {
+        const presetBtn = e.target.closest('button[data-apply-preset]');
+        if (presetBtn) {
+          const id = parseInt(presetBtn.getAttribute('data-apply-preset'), 10);
+          const task = RESEARCH_TASKS.find(t => t.id === id);
+          if (task) {
+            state.mediumKey = task.preset.mediumKey;
+            state.epsilon = parseFloat(task.preset.mediumKey);
+            selectMedium.value = state.mediumKey;
+            setFieldError(inputQ1, errQ1, '');
+            setFieldError(inputQ2, errQ2, '');
+            setFieldError(inputR, errR, '');
+            const halfR = (task.preset.rCm * CM_TO_M) / 2;
+            startSmoothTransition({
+              q1: task.preset.q1,
+              q2: task.preset.q2,
+              p1x: -halfR,
+              p1y: 0,
+              p2x: halfR,
+              p2y: 0,
+            });
+            document.getElementById('lab-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast(`${task.id}-тапсырма параметрлері қондырғыға жүктелді`, 'info');
+          }
+          return;
+        }
+        const hintBtn = e.target.closest('button[data-toggle-hint]');
+        if (hintBtn) {
+          const el = document.getElementById(`task-hint-${hintBtn.getAttribute('data-toggle-hint')}`);
+          if (el) el.classList.toggle('hidden');
+        }
+      });
+
+      function renderControlQuestions() {
+        controlQuestionsList.innerHTML = CONTROL_QUESTIONS.map((item) => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+            <button type="button" data-toggle-cq="${item.id}" class="w-full text-left px-3.5 py-3 flex items-center justify-between gap-2 hover:bg-slate-100/80 transition">
+              <span class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${item.q}</span>
+              <span class="text-indigo-700 font-bold text-xs shrink-0 no-print">Жауап</span>
+            </button>
+            <div id="ans-${item.id}" class="hidden px-3.5 pb-3 pt-1 text-xs sm:text-sm text-slate-700 border-t border-slate-200 bg-white leading-relaxed">
+              ${item.a}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      controlQuestionsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-toggle-cq]');
+        if (!btn) return;
+        const ans = document.getElementById(`ans-${btn.getAttribute('data-toggle-cq')}`);
+        if (ans) ans.classList.toggle('hidden');
+      });
+
+      /* =========================================================================
+       * 17. АВТОМАТТЫ ТЕКСЕРІЛЕТІН ТЕСТ (5 СҰРАҚ)
+       * ========================================================================= */
+      function renderQuiz() {
+        quizQuestionsContainer.innerHTML = QUIZ_QUESTIONS.map((q) => {
+          const optionsHtml = q.options.map((opt, idx) => `
+            <label data-opt-wrap="${q.id}-${idx}" class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer transition text-xs sm:text-sm">
+              <input type="radio" name="${q.id}" value="${idx}" class="w-4 h-4 text-indigo-700 focus:ring-indigo-600 border-slate-300 shrink-0" />
+              <span class="text-slate-800 font-medium">${opt}</span>
+            </label>
+          `).join('');
+
+          return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+              <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${q.question}</p>
+              <div class="space-y-1.5">${optionsHtml}</div>
+              <div id="quiz-exp-${q.id}" class="hidden text-xs p-2.5 rounded-lg border leading-relaxed"></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      btnCheckQuiz.addEventListener('click', () => {
+        let unanswered = 0;
+        const answers = QUIZ_QUESTIONS.map((q) => {
+          const sel = document.querySelector(`input[name="${q.id}"]:checked`);
+          if (!sel) unanswered++;
+          return sel ? parseInt(sel.value, 10) : null;
+        });
+
+        if (unanswered > 0) {
+          quizWarningBox.textContent = `Барлық 5 сұраққа жауап таңдаңыз! Қалған сұрақ саны: ${unanswered}.`;
+          quizWarningBox.classList.remove('hidden');
+          showToast('Барлық 5 сұраққа жауап таңдаңыз', 'error');
+          return;
+        }
+
+        quizWarningBox.classList.add('hidden');
+        let correctCount = 0;
+
+        QUIZ_QUESTIONS.forEach((q, i) => {
+          const userAns = answers[i];
+          const ok = userAns === q.correct;
+          if (ok) correctCount++;
+
+          q.options.forEach((_, idx) => {
+            const wrap = document.querySelector(`[data-opt-wrap="${q.id}-${idx}"]`);
+            if (!wrap) return;
+            wrap.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+            if (idx === q.correct) wrap.classList.add('border-emerald-500', 'bg-emerald-50');
+            else if (idx === userAns && !ok) wrap.classList.add('border-rose-500', 'bg-rose-50');
+          });
+
+          const exp = document.getElementById(`quiz-exp-${q.id}`);
+          exp.classList.remove('hidden');
+          exp.className = ok
+            ? 'text-xs p-2.5 rounded-lg border bg-emerald-50 border-emerald-300 text-emerald-950 leading-relaxed'
+            : 'text-xs p-2.5 rounded-lg border bg-rose-50 border-rose-300 text-rose-950 leading-relaxed';
+          exp.innerHTML = `<strong>${ok ? 'Дұрыс!' : 'Қате.'}</strong> ${q.explanation}`;
+        });
+
+        const total = QUIZ_QUESTIONS.length;
+        const percent = Math.round((correctCount / total) * 100);
+        state.quizScore = { correct: correctCount, total, percent };
+        updateSummaryStats();
+
+        quizResultBox.classList.remove('hidden');
+        quizScoreText.textContent = `Дұрыс жауап саны: ${correctCount} / ${total}`;
+        quizPercentBadge.textContent = `${percent}%`;
+        quizProgressBar.style.width = `${percent}%`;
+
+        if (percent >= 80) {
+          quizResultBox.className = 'rounded-2xl p-4 border space-y-2.5 bg-emerald-50 border-emerald-300 text-emerald-950';
+          quizPercentBadge.className = 'font-mono text-2xl font-extrabold px-4 py-1.5 rounded-xl bg-emerald-700 text-white';
+          quizProgressBar.className = 'h-full rounded-full transition-all duration-500 bg-emerald-700';
+          quizGradeTitle.textContent = percent === 100 ? 'Өте жақсы (A / 100%) — Толық меңгерілді!' : 'Жақсы нәтиже (B+ / 80%)!';
+        } else if (percent >= 60) {
+          quizResultBox.className = 'rounded-2xl p-4 border space-y-2.5 bg-amber-50 border-amber-300 text-amber-950';
+          quizPercentBadge.className = 'font-mono text-2xl font-extrabold px-4 py-1.5 rounded-xl bg-amber-600 text-white';
+          quizProgressBar.className = 'h-full rounded-full transition-all duration-500 bg-amber-600';
+          quizGradeTitle.textContent = 'Қанағаттанарлық (C / 60%) — Теорияны пысықтаңыз.';
+        } else {
+          quizResultBox.className = 'rounded-2xl p-4 border space-y-2.5 bg-rose-50 border-rose-300 text-rose-950';
+          quizPercentBadge.className = 'font-mono text-2xl font-extrabold px-4 py-1.5 rounded-xl bg-rose-700 text-white';
+          quizProgressBar.className = 'h-full rounded-full transition-all duration-500 bg-rose-700';
+          quizGradeTitle.textContent = 'Жеткіліксіз (F) — Қондырғыда тәжірибе жасап қайта тапсырыңыз.';
+        }
+
+        quizResultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showToast(`Тест нәтижесі: ${correctCount}/${total} (${percent}%)`);
+      });
+
+      btnResetQuiz.addEventListener('click', () => {
+        state.quizScore = null;
+        quizResultBox.classList.add('hidden');
+        quizWarningBox.classList.add('hidden');
+        renderQuiz();
+        updateSummaryStats();
+        showToast('Тест қайта тапсыруға дайын', 'info');
+      });
+
+      /* =========================================================================
+       * 18. ҚОРЫТЫНДЫ ҮЛГІСІН АВТОМАТТЫ ҚҰРУ
+       * ========================================================================= */
+      btnGenerateConclusion.addEventListener('click', () => {
+        const n = state.measurements.length;
+        const quizPart = state.quizScore
+          ? `Өзін-өзі тексеру тесті бойынша нәтиже: ${state.quizScore.correct}/${state.quizScore.total} (${state.quizScore.percent}%).`
+          : 'Теориялық және есепті бақылау сұрақтары қарастырылды.';
+
+        let samplePart = '';
+        if (n > 0) {
+          const last = state.measurements[n - 1];
+          samplePart = ` Жұмыс барысында барлығы ${n} тәжірибелік өлшеу жүргізілді (мысалы, q₁ = ${formatSigned(last.q1, 1)} мкКл, q₂ = ${formatSigned(last.q2, 1)} мкКл, r = ${last.rM.toFixed(3)} м, ε = ${last.epsilon} кезінде F = ${formatForce(last.F)} Н).`;
+        }
+
+        studentConclusion.value =
+          `«Кулон заңын және электростатикалық өрісті зерттеу» зертханалық жұмысы барысында нүктелік зарядтардың өзара әсерлесу күшінің зарядтар көбейтіндісіне тура пропорционал (F ~ |q₁·q₂|), арақашықтық квадратына (F ~ 1/r²) және ортаның диэлектрлік өтімділігіне (F ~ 1/ε) кері пропорционал екені SI жүйесінде тәжірибелік жолмен расталды. F(1/r²) сызықтандырылған графигі арқылы кері квадраттық заңның дәлдігі, ал векторлық өлшеулер арқылы Ньютонның III заңының (F⃗₂→₁ = −F⃗₁→₂) орындалуы дәлелденді.${samplePart} ${quizPart}`;
+        showToast('Қорытынды үлгісі жасалды (қажет болса өңдей аласыз)', 'info');
+      });
+
+      /* =========================================================================
+       * 19. БАСТАПҚЫ ІСКЕ ҚОСУ
+       * ========================================================================= */
+      window.addEventListener('load', () => {
+        // Ағымдағы күнді автоматты қою
+        try {
+          labDate.value = new Date().toISOString().split('T')[0];
+        } catch (_) { /* ignore */ }
+
+        renderMeasurementTable();
+        renderTasks();
+        renderControlQuestions();
+        renderQuiz();
+        resizeCanvases();
+        requestAnimationFrame(animationLoop);
+      });
+
+      window.addEventListener('resize', resizeCanvases);
+    })();
+  </script>
+</body>
+</html>
