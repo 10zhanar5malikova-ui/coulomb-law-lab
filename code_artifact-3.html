@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Кулон заңы</title>
+  <style>
+    /* =========================================================================
+       ЖАЛПЫ СТИЛЬДЕР МЕН ТҮС ПАЛИТРАСЫ (СЫРТҚЫ КІТАПХАНАСЫЗ, ОФЛАЙН)
+       ========================================================================= */
+    :root {
+      --bg-page: #eef2f7;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-soft: #d7e0ea;
+      --border-strong: #b8c5d6;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #526277;
+
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+
+      --pos-color: #dc2626;
+      --pos-bg: #fef2f2;
+      --pos-border: #fecaca;
+
+      --neg-color: #2563eb;
+      --neg-bg: #eff6ff;
+      --neg-border: #bfdbfe;
+
+      --attract-color: #047857;
+      --attract-bg: #ecfdf5;
+      --attract-border: #a7f3d0;
+
+      --repel-color: #c2410c;
+      --repel-bg: #fff7ed;
+      --repel-border: #fed7aa;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Негізгі қосымша қаңқасы: толық экран биіктігіне бейімделген */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      height: 100vh;
+      background-color: var(--bg-page);
+    }
+
+    /* CSS толық экран fallback режимі (Fullscreen API шектелген орталар үшін) */
+    .app-shell.pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* =========================================================================
+       ЖОҒАРҒЫ ЫҚШАМ БАСҚАРУ ЖОЛАҒЫ
+       ========================================================================= */
+    .topbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-sm);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+      min-height: 38px;
+    }
+
+    .btn:hover {
+      background-color: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       НЕГІЗГІ ЖҰМЫС КЕҢІСТІГІ (КЕНЕП + ЫҚШАМ БАСҚАРУ ПАНЕЛІ)
+       ========================================================================= */
+    .workspace {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 14px;
+      padding: 14px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Сол жақ: Үлкен 2D тәжірибе алаңы */
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Тәжірибе алаңының жоғарғы телеметрия жолағы */
+    .hud-strip {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+      padding: 10px 16px;
+      background-color: #0f172a;
+      color: #f8fafc;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 22px;
+    }
+
+    .hud-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hud-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #93c5fd;
+    }
+
+    .hud-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-family: var(--font-mono);
+    }
+
+    .hud-main {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .hud-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      background-color: rgba(255, 255, 255, 0.09);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .interaction-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .interaction-pill.attract {
+      background-color: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #6ee7b7;
+    }
+
+    .interaction-pill.repel {
+      background-color: rgba(249, 115, 22, 0.18);
+      border-color: rgba(251, 146, 60, 0.55);
+      color: #fdba74;
+    }
+
+    .interaction-pill.neutral {
+      background-color: rgba(148, 163, 184, 0.18);
+      border-color: rgba(148, 163, 184, 0.45);
+      color: #e2e8f0;
+    }
+
+    .interaction-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: currentColor;
+    }
+
+    /* Canvas контейнері */
+    .canvas-wrap {
+      flex: 1 1 auto;
+      position: relative;
+      width: 100%;
+      min-height: 300px;
+      background-color: #f8fafc;
+      overflow: hidden;
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: default;
+    }
+
+    /* Кенептің төменгі бұрышындағы ықшам физикалық формула белгісі */
+    .canvas-overlay-badge {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      pointer-events: none;
+      background-color: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .canvas-overlay-sep {
+      color: #cbd5e1;
+    }
+
+    /* Оң жақ: Ықшам басқару панелі */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding-right: 2px;
+      min-height: 0;
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.055em;
+      color: var(--text-muted);
+    }
+
+    /* Зарядтарды басқару блогы */
+    .charge-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .charge-box.is-pos {
+      border-color: var(--pos-border);
+      background-color: #fffafa;
+    }
+
+    .charge-box.is-neg {
+      border-color: var(--neg-border);
+      background-color: #f8fbff;
+    }
+
+    .charge-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .charge-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .charge-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background-color: #64748b;
+      flex-shrink: 0;
+    }
+
+    .charge-box.is-pos .charge-dot {
+      background-color: var(--pos-color);
+    }
+
+    .charge-box.is-neg .charge-dot {
+      background-color: var(--neg-color);
+    }
+
+    .num-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .num-input {
+      width: 68px;
+      padding: 4px 7px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: right;
+      color: var(--text-primary);
+    }
+
+    .num-input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .num-input.invalid {
+      border-color: var(--pos-color);
+      background-color: var(--pos-bg);
+    }
+
+    .unit-tag {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* Сырғытпа (range) стилі */
+    .charge-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 26px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .charge-slider:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 999px;
+    }
+
+    .charge-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #60a5fa 44%, #cbd5e1 50%, #f87171 56%, #b91c1c 100%);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+    }
+
+    .charge-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      border: 3px solid var(--thumb-color, #475569);
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.28);
+      margin-top: -8px;
+      transition: transform 0.12s ease;
+    }
+
+    .charge-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    .charge-slider::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #60a5fa 44%, #cbd5e1 50%, #f87171 56%, #b91c1c 100%);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+    }
+
+    .charge-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      border: 3px solid var(--thumb-color, #475569);
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.28);
+    }
+
+    .slider-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .si-chip {
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .field-error {
+      display: none;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #b91c1c;
+      background-color: var(--pos-bg);
+      border: 1px solid var(--pos-border);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    .field-error.visible {
+      display: block;
+    }
+
+    /* Орта таңдау блогы */
+    .medium-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .medium-select {
+      flex: 1 1 auto;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background-color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      min-height: 38px;
+    }
+
+    .medium-select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .eps-badge {
+      flex: 0 0 auto;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background-color: var(--accent-soft);
+      border: 1px solid var(--neg-border);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      white-space: nowrap;
+    }
+
+    /* Көрсету ауыстырғыштары */
+    .toggles-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+      user-select: none;
+      min-height: 40px;
+      transition: background-color 0.12s ease;
+    }
+
+    .toggle-item:hover {
+      background-color: #f1f5f9;
+    }
+
+    .toggle-text {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      background-color: #cbd5e1;
+      border-radius: 999px;
+      transition: background-color 0.18s ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      transition: transform 0.18s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background-color: var(--accent);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(18px);
+    }
+
+    .switch input:focus-visible + .switch-track {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Ықшам формула және есептеу карточкасы */
+    .formula-box {
+      background-color: #0f172a;
+      color: #f8fafc;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .formula-head {
+      color: #93c5fd;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+
+    .formula-sub {
+      color: #86efac;
+      word-break: break-word;
+    }
+
+    /* Хабарлама (toast) */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 10000;
+      max-width: calc(100vw - 24px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================================
+       ПЛАНШЕТ ЖӘНЕ ТЕЛЕФОН ЭКРАНДАРЫНА БЕЙІМДЕУ
+       ========================================================================= */
+    @media (max-width: 980px) {
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+        padding: 10px;
+        gap: 12px;
+      }
+
+      .canvas-wrap {
+        height: 56vh;
+        min-height: 340px;
+        max-height: 560px;
+      }
+
+      .controls-panel {
+        overflow-y: visible;
+        padding-right: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+      }
+
+      .card-charges {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .card-charges .card-title {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 8px 12px;
+      }
+
+      .brand-title {
+        font-size: 1rem;
+      }
+
+      .btn {
+        padding: 7px 10px;
+        font-size: 0.8rem;
+      }
+
+      .hud-strip {
+        padding: 9px 12px;
+        gap: 8px 14px;
+      }
+
+      .hud-main {
+        font-size: 1rem;
+      }
+
+      .canvas-wrap {
+        height: 52vh;
+        min-height: 300px;
+      }
+
+      .canvas-overlay-badge {
+        display: none;
+      }
+
+      .controls-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .card-charges {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- Жоғарғы ықшам тақырып жолағы -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="7" cy="12" r="4" fill="#ef4444" stroke="#ffffff" stroke-width="1.6" />
+            <circle cx="17" cy="12" r="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.6" />
+            <path d="M11 12h2M4 6.5c4.5-3 11.5-3 16 0M4 17.5c4.5 3 11.5 3 16 0" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h1 class="brand-title">Кулон заңы</h1>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnReset" type="button" class="btn" title="Барлық параметрлерді бастапқы күйге қайтару">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Бастапқы күй</span>
+        </button>
+
+        <button id="btnFullscreen" type="button" class="btn btn-primary" title="Толық экран режимін қосу немесе өшіру">
+          <svg id="fsIconExpand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+          <svg id="fsIconExit" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+          </svg>
+          <span id="fsLabel">Толық экран</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Негізгі жұмыс кеңістігі -->
+    <main class="workspace">
+      <!-- 2D Интерактивті тәжірибе алаңы -->
+      <section class="stage-panel" aria-label="Тәжірибе алаңы">
+        <div class="hud-strip">
+          <div class="hud-group">
+            <div class="hud-metric">
+              <span class="hud-label">Кулон күші (F)</span>
+              <div class="hud-value-row">
+                <span id="hudForce" class="hud-main">14.38 Н</span>
+                <span id="hudForceSci" class="hud-sub">1.44 × 10¹ Н</span>
+              </div>
+            </div>
+
+            <div class="hud-metric">
+              <span class="hud-label">Арақашықтық (r)</span>
+              <div class="hud-value-row">
+                <span id="hudDistCm" class="hud-main">10.0 см</span>
+                <span id="hudDistM" class="hud-sub">0.100 м</span>
+              </div>
+            </div>
+
+            <div class="hud-metric">
+              <span class="hud-label">Орта</span>
+              <div class="hud-value-row">
+                <span id="hudMedium" class="hud-main">Вакуум</span>
+                <span id="hudEps" class="hud-sub">ε = 1</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="interactionPill" class="interaction-pill attract">
+            <span class="interaction-dot" aria-hidden="true"></span>
+            <span id="interactionText">Тартылу</span>
+          </div>
+        </div>
+
+        <div id="canvasWrap" class="canvas-wrap">
+          <canvas id="simCanvas" aria-label="Нүктелік зарядтардың өзара әсерлесу алаңы"></canvas>
+          <div class="canvas-overlay-badge" aria-hidden="true">
+            <span>|F₁₂| = |F₂₁|</span>
+            <span class="canvas-overlay-sep">|</span>
+            <span>F = k·|q₁q₂|/(εr²)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ықшам басқару панелі -->
+      <aside class="controls-panel" aria-label="Басқару панелі">
+        <!-- Зарядтар -->
+        <div class="card card-charges">
+          <h2 class="card-title">Зарядтар</h2>
+
+          <!-- q1 -->
+          <div id="boxQ1" class="charge-box is-pos">
+            <div class="charge-header">
+              <label for="inputQ1" class="charge-label">
+                <span class="charge-dot" aria-hidden="true"></span>
+                <span>q₁ заряды</span>
+              </label>
+              <div class="num-input-wrap">
+                <input id="inputQ1" class="num-input" type="number" min="-10" max="10" step="0.5" value="4.0" aria-label="q₁ зарядының мәні, микрокулон" />
+                <span class="unit-tag">мкКл</span>
+              </div>
+            </div>
+            <input id="sliderQ1" class="charge-slider" type="range" min="-10" max="10" step="0.5" value="4" aria-label="q₁ зарядын өзгерту сырғытпасы" />
+            <div class="slider-meta">
+              <span>−10</span>
+              <span id="siQ1" class="si-chip">+4.00 × 10⁻⁶ Кл</span>
+              <span>+10</span>
+            </div>
+            <div id="errQ1" class="field-error" role="alert"></div>
+          </div>
+
+          <!-- q2 -->
+          <div id="boxQ2" class="charge-box is-neg">
+            <div class="charge-header">
+              <label for="inputQ2" class="charge-label">
+                <span class="charge-dot" aria-hidden="true"></span>
+                <span>q₂ заряды</span>
+              </label>
+              <div class="num-input-wrap">
+                <input id="inputQ2" class="num-input" type="number" min="-10" max="10" step="0.5" value="-4.0" aria-label="q₂ зарядының мәні, микрокулон" />
+                <span class="unit-tag">мкКл</span>
+              </div>
+            </div>
+            <input id="sliderQ2" class="charge-slider" type="range" min="-10" max="10" step="0.5" value="-4" aria-label="q₂ зарядын өзгерту сырғытпасы" />
+            <div class="slider-meta">
+              <span>−10</span>
+              <span id="siQ2" class="si-chip">−4.00 × 10⁻⁶ Кл</span>
+              <span>+10</span>
+            </div>
+            <div id="errQ2" class="field-error" role="alert"></div>
+          </div>
+        </div>
+
+        <!-- Орта -->
+        <div class="card">
+          <h2 class="card-title">Диэлектрлік орта</h2>
+          <div class="medium-row">
+            <select id="selectMedium" class="medium-select" aria-label="Ортаны таңдау">
+              <option value="vacuum" selected>Вакуум</option>
+              <option value="air">Ауа</option>
+              <option value="kerosene">Керосин</option>
+              <option value="oil">Май</option>
+              <option value="water">Су</option>
+            </select>
+            <span id="epsBadge" class="eps-badge" title="Салыстырмалы диэлектрлік өтімділік">ε = 1</span>
+          </div>
+        </div>
+
+        <!-- Көрсету параметрлері -->
+        <div class="card">
+          <h2 class="card-title">Көрсету</h2>
+          <div class="toggles-grid">
+            <label class="toggle-item">
+              <span class="toggle-text">Күш векторлары</span>
+              <span class="switch">
+                <input id="toggleVectors" type="checkbox" checked />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+
+            <label class="toggle-item">
+              <span class="toggle-text">Электр өрісінің сызықтары</span>
+              <span class="switch">
+                <input id="toggleFieldLines" type="checkbox" checked />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+
+            <label class="toggle-item">
+              <span class="toggle-text">Координаталық тор</span>
+              <span class="switch">
+                <input id="toggleGrid" type="checkbox" checked />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+
+            <label class="toggle-item">
+              <span class="toggle-text">Сызғыш</span>
+              <span class="switch">
+                <input id="toggleRuler" type="checkbox" checked />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Нақты есептеу -->
+        <div class="card">
+          <h2 class="card-title">Есептеу</h2>
+          <div class="formula-box">
+            <div class="formula-head">F = k · |q₁q₂| / (ε · r²)</div>
+            <div id="formulaCalc" class="formula-sub">
+              F = (8.988×10⁹)·|(+4.0×10⁻⁶)·(−4.0×10⁻⁶)| / (1·0.100²) = 14.38 Н
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Хабарлама жолағы -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+       * 1. ФИЗИКАЛЫҚ ТҰРАҚТЫЛАР ЖӘНЕ ОРТА МӘЛІМЕТТЕРІ
+       * ========================================================================= */
+      const EPSILON_0 = 8.8541878128e-12;              // Ф/м
+      const K_COULOMB = 1 / (4 * Math.PI * EPSILON_0); // 8.9875517923 × 10⁹ Н·м²/Кл²
+      const MICRO_TO_C = 1e-6;                         // 1 мкКл = 10⁻⁶ Кл
+
+      const Q_MIN = -10.0; // мкКл
+      const Q_MAX = 10.0;  // мкКл
+
+      const MEDIA = {
+        vacuum:   { name: 'Вакуум',  eps: 1.0,    epsText: '1',      bgTop: '#f8fafc', bgBot: '#f1f5f9' },
+        air:      { name: 'Ауа',     eps: 1.0006, epsText: '1.0006', bgTop: '#f8fafc', bgBot: '#eef4fb' },
+        kerosene: { name: 'Керосин', eps: 2.0,    epsText: '2.0',    bgTop: '#fefce8', bgBot: '#fef9c3' },
+        oil:      { name: 'Май',     eps: 2.2,    epsText: '2.2',    bgTop: '#fffbeb', bgBot: '#fef3c7' },
+        water:    { name: 'Су',      eps: 81.0,   epsText: '81',     bgTop: '#f0f9ff', bgBot: '#e0f2fe' },
+      };
+
+      /* =========================================================================
+       * 2. СИМУЛЯЦИЯ КҮЙІ (STATE)
+       * ========================================================================= */
+      const state = {
+        q1: 4.0,                 // мкКл
+        q2: -4.0,                // мкКл
+        mediumKey: 'vacuum',
+        // Координаталар метрмен сақталады (+x оңға, +y жоғары)
+        p1: { x: -0.05, y: 0.0 },
+        p2: { x: 0.05, y: 0.0 },
+
+        showVectors: true,
+        showFieldLines: true,
+        showGrid: true,
+        showRuler: true,
+
+        dragging: null,          // 'q1' | 'q2' | null
+        hovered: null,           // 'q1' | 'q2' | null
+        dragOffset: { x: 0, y: 0 },
+
+        pseudoFullscreen: false,
+        dirty: true,
+      };
+
+      /* =========================================================================
+       * 3. DOM ЭЛЕМЕНТТЕРІ
+       * ========================================================================= */
+      const appShell = document.getElementById('appShell');
+      const canvasWrap = document.getElementById('canvasWrap');
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const btnReset = document.getElementById('btnReset');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const fsIconExpand = document.getElementById('fsIconExpand');
+      const fsIconExit = document.getElementById('fsIconExit');
+      const fsLabel = document.getElementById('fsLabel');
+
+      const hudForce = document.getElementById('hudForce');
+      const hudForceSci = document.getElementById('hudForceSci');
+      const hudDistCm = document.getElementById('hudDistCm');
+      const hudDistM = document.getElementById('hudDistM');
+      const hudMedium = document.getElementById('hudMedium');
+      const hudEps = document.getElementById('hudEps');
+      const interactionPill = document.getElementById('interactionPill');
+      const interactionText = document.getElementById('interactionText');
+
+      const boxQ1 = document.getElementById('boxQ1');
+      const boxQ2 = document.getElementById('boxQ2');
+      const inputQ1 = document.getElementById('inputQ1');
+      const inputQ2 = document.getElementById('inputQ2');
+      const sliderQ1 = document.getElementById('sliderQ1');
+      const sliderQ2 = document.getElementById('sliderQ2');
+      const siQ1 = document.getElementById('siQ1');
+      const siQ2 = document.getElementById('siQ2');
+      const errQ1 = document.getElementById('errQ1');
+      const errQ2 = document.getElementById('errQ2');
+
+      const selectMedium = document.getElementById('selectMedium');
+      const epsBadge = document.getElementById('epsBadge');
+
+      const toggleVectors = document.getElementById('toggleVectors');
+      const toggleFieldLines = document.getElementById('toggleFieldLines');
+      const toggleGrid = document.getElementById('toggleGrid');
+      const toggleRuler = document.getElementById('toggleRuler');
+
+      const formulaCalc = document.getElementById('formulaCalc');
+      const toastEl = document.getElementById('toast');
+
+      /* =========================================================================
+       * 4. КЕҢІСТІК МАСШТАБЫ ЖӘНЕ КООРДИНАТА ТҮРЛЕНДІРУ
+       * ========================================================================= */
+      let viewW = 720;
+      let viewH = 480;
+      let pxPerMeter = 3600; // Экран еніне бейімделеді
+
+      function getChargeRadiusPx() {
+        if (viewW < 420) return 21;
+        if (viewW < 680) return 25;
+        return 29;
+      }
+
+      // Екі зарядтың ешқашан бірінің үстіне бірі түспеуін қамтамасыз ететін ең кіші қашықтық (метр)
+      function getMinSeparationMeters() {
+        const minPx = getChargeRadiusPx() * 2 + 8;
+        return Math.max(0.02, minPx / pxPerMeter);
+      }
+
+      function getWorldBounds() {
+        const marginPx = getChargeRadiusPx() + 18;
+        const halfW = Math.max(0.04, (viewW / 2 - marginPx) / pxPerMeter);
+        const halfH = Math.max(0.035, (viewH / 2 - marginPx) / pxPerMeter);
+        return { minX: -halfW, maxX: halfW, minY: -halfH, maxY: halfH };
+      }
+
+      function worldToScreen(wx, wy) {
+        return {
+          x: viewW / 2 + wx * pxPerMeter,
+          y: viewH / 2 - wy * pxPerMeter,
+        };
+      }
+
+      function screenToWorld(sx, sy) {
+        return {
+          x: (sx - viewW / 2) / pxPerMeter,
+          y: (viewH / 2 - sy) / pxPerMeter,
+        };
+      }
+
+      function clampPointToBounds(pt, b) {
+        return {
+          x: Math.max(b.minX, Math.min(b.maxX, pt.x)),
+          y: Math.max(b.minY, Math.min(b.maxY, pt.y)),
+        };
+      }
+
+      // Бұрыштарда да зарядтардың қабаттаспауын қатаң сақтау
+      function enforceSeparation(movingKey) {
+        const b = getWorldBounds();
+        const minR = getMinSeparationMeters();
+        state.p1 = clampPointToBounds(state.p1, b);
+        state.p2 = clampPointToBounds(state.p2, b);
+
+        const moving = movingKey === 'q1' ? state.p1 : state.p2;
+        const fixed = movingKey === 'q1' ? state.p2 : state.p1;
+
+        let dx = moving.x - fixed.x;
+        let dy = moving.y - fixed.y;
+        let dist = Math.hypot(dx, dy);
+
+        if (dist < minR) {
+          let baseAngle = dist > 1e-7 ? Math.atan2(dy, dx) : (movingKey === 'q1' ? Math.PI : 0);
+          let candidate = {
+            x: fixed.x + Math.cos(baseAngle) * minR,
+            y: fixed.y + Math.sin(baseAngle) * minR,
+          };
+
+          // Егер негізгі бағыт шекарадан асып кетсе, шекара ішіндегі ең жақын бұрышты табу
+          if (
+            candidate.x < b.minX || candidate.x > b.maxX ||
+            candidate.y < b.minY || candidate.y > b.maxY
+          ) {
+            let best = null;
+            let bestDiff = Infinity;
+            const steps = 72;
+            for (let i = 0; i < steps; i++) {
+              const a = (i * 2 * Math.PI) / steps;
+              const cx = fixed.x + Math.cos(a) * minR;
+              const cy = fixed.y + Math.sin(a) * minR;
+              if (cx >= b.minX && cx <= b.maxX && cy >= b.minY && cy <= b.maxY) {
+                const diff = Math.abs(Math.atan2(Math.sin(a - baseAngle), Math.cos(a - baseAngle)));
+                if (diff < bestDiff) {
+                  bestDiff = diff;
+                  best = { x: cx, y: cy };
+                }
+              }
+            }
+            if (best) {
+              candidate = best;
+            } else {
+              candidate = clampPointToBounds(candidate, b);
+            }
+          }
+
+          if (movingKey === 'q1') state.p1 = candidate;
+          else state.p2 = candidate;
+        }
+      }
+
+      function resizeCanvas() {
+        try {
+          const rect = canvasWrap.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          viewW = Math.max(260, rect.width);
+          viewH = Math.max(240, rect.height);
+
+          canvas.width = Math.round(viewW * dpr);
+          canvas.height = Math.round(viewH * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // Экран еніне қарай ыңғайлы физикалық масштаб (шамамен 16–22 см көрінеді)
+          const targetSpanMeters = viewW < 480 ? 0.14 : viewW < 820 ? 0.18 : 0.22;
+          pxPerMeter = viewW / targetSpanMeters;
+
+          enforceSeparation('q2');
+          state.dirty = true;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      /* =========================================================================
+       * 5. ФИЗИКАЛЫҚ ЕСЕПТЕУЛЕР (ДӘЛ ХБЖ ФОРМУЛАЛАРЫ)
+       * ========================================================================= */
+      function computePhysics() {
+        const medium = MEDIA[state.mediumKey] || MEDIA.vacuum;
+        const dx = state.p1.x - state.p2.x; // r₁ − r₂
+        const dy = state.p1.y - state.p2.y;
+        const r = Math.hypot(dx, dy);
+
+        const q1C = state.q1 * MICRO_TO_C;
+        const q2C = state.q2 * MICRO_TO_C;
+
+        if (r < 1e-9 || Math.abs(state.q1) < 1e-12 || Math.abs(state.q2) < 1e-12) {
+          return {
+            r,
+            rCm: r * 100,
+            F: 0,
+            eps: medium.eps,
+            medium,
+            f12: { x: 0, y: 0 }, // q₁ зарядына әсер ететін күш
+            f21: { x: 0, y: 0 }, // q₂ зарядына әсер ететін күш
+            type: 'neutral',
+          };
+        }
+
+        // Скалярлық модуль: F = k·|q₁q₂| / (ε·r²)
+        const F = (K_COULOMB * Math.abs(q1C * q2C)) / (medium.eps * r * r);
+
+        // Векторлық түр:
+        // F₁₂ = (k·q₁q₂ / (ε·r³)) · (r₁ − r₂)
+        // Аттас зарядтарда q₁q₂ > 0 → r₁ − r₂ бағытында (тебілу)
+        // Әр аттас зарядтарда q₁q₂ < 0 → r₂ − r₁ бағытында (тартылу)
+        // Ньютонның III заңы: F₂₁ = −F₁₂
+        const factor = (K_COULOMB * q1C * q2C) / (medium.eps * r * r * r);
+        const f12 = { x: factor * dx, y: factor * dy };
+        const f21 = { x: -f12.x, y: -f12.y };
+
+        return {
+          r,
+          rCm: r * 100,
+          F,
+          eps: medium.eps,
+          medium,
+          f12,
+          f21,
+          type: state.q1 * state.q2 < 0 ? 'attract' : 'repel',
+        };
+      }
+
+      /* =========================================================================
+       * 6. ФОРМАТТАУ КӨМЕКШІЛЕРІ (ҚАЗАҚ ТІЛІНДЕГІ ӨЛШЕМ БІРЛІКТЕРІ)
+       * ========================================================================= */
+      const SUP_DIGITS = {
+        '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³',
+        '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+      };
+
+      function toSuperscript(num) {
+        return String(num).split('').map((c) => SUP_DIGITS[c] || c).join('');
+      }
+
+      function formatSigned(val, decimals) {
+        if (Math.abs(val) < 1e-9) return (0).toFixed(decimals);
+        return (val > 0 ? '+' : '−') + Math.abs(val).toFixed(decimals);
+      }
+
+      function formatForceStandard(F) {
+        if (!Number.isFinite(F) || F <= 0) return '0.00 Н';
+        if (F >= 1000) return `${F.toFixed(1)} Н`;
+        if (F >= 10) return `${F.toFixed(2)} Н`;
+        if (F >= 0.1) return `${F.toFixed(3)} Н`;
+        if (F >= 0.001) return `${F.toFixed(4)} Н`;
+        return `${F.toFixed(6)} Н`;
+      }
+
+      function formatScientific(val, unit) {
+        if (!Number.isFinite(val) || Math.abs(val) < 1e-18) {
+          return `0 ${unit}`;
+        }
+        const exp = Math.floor(Math.log10(Math.abs(val)));
+        const mantissa = val / Math.pow(10, exp);
+        return `${mantissa.toFixed(2)} × 10${toSuperscript(exp)} ${unit}`;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2500);
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      /* =========================================================================
+       * 7. ЭЛЕКТР ӨРІСІНІҢ СЫЗЫҚТАРЫ (RK4 ИНТЕГРАЛДАУ)
+       * ========================================================================= */
+      function fieldUnitDir(wx, wy, dirSign) {
+        let ex = 0;
+        let ey = 0;
+        const soft = 1e-11;
+
+        if (Math.abs(state.q1) > 1e-12) {
+          const dx = wx - state.p1.x;
+          const dy = wy - state.p1.y;
+          const r2 = dx * dx + dy * dy + soft;
+          const invR3 = 1 / (r2 * Math.sqrt(r2));
+          ex += state.q1 * dx * invR3;
+          ey += state.q1 * dy * invR3;
+        }
+
+        if (Math.abs(state.q2) > 1e-12) {
+          const dx = wx - state.p2.x;
+          const dy = wy - state.p2.y;
+          const r2 = dx * dx + dy * dy + soft;
+          const invR3 = 1 / (r2 * Math.sqrt(r2));
+          ex += state.q2 * dx * invR3;
+          ey += state.q2 * dy * invR3;
+        }
+
+        const mag = Math.hypot(ex, ey);
+        if (mag < 1e-8) return null;
+        return { ux: (ex / mag) * dirSign, uy: (ey / mag) * dirSign };
+      }
+
+      function traceFieldLine(sx, sy, dirSign) {
+        const pts = [{ x: sx, y: sy }];
+        const step = 4.5 / pxPerMeter;
+        const stopR = (getChargeRadiusPx() - 2) / pxPerMeter;
+        const limX = (viewW / 2 + 60) / pxPerMeter;
+        const limY = (viewH / 2 + 60) / pxPerMeter;
+
+        let x = sx;
+        let y = sy;
+
+        for (let i = 0; i < 240; i++) {
+          const k1 = fieldUnitDir(x, y, dirSign);
+          if (!k1) break;
+          const k2 = fieldUnitDir(x + 0.5 * step * k1.ux, y + 0.5 * step * k1.uy, dirSign);
+          if (!k2) break;
+          const k3 = fieldUnitDir(x + 0.5 * step * k2.ux, y + 0.5 * step * k2.uy, dirSign);
+          if (!k3) break;
+          const k4 = fieldUnitDir(x + step * k3.ux, y + step * k3.uy, dirSign);
+          if (!k4) break;
+
+          x += (step / 6) * (k1.ux + 2 * k2.ux + 2 * k3.ux + k4.ux);
+          y += (step / 6) * (k1.uy + 2 * k2.uy + 2 * k3.uy + k4.uy);
+          pts.push({ x, y });
+
+          if (Math.abs(state.q1) > 1e-12 && Math.hypot(x - state.p1.x, y - state.p1.y) < stopR) break;
+          if (Math.abs(state.q2) > 1e-12 && Math.hypot(x - state.p2.x, y - state.p2.y) < stopR) break;
+          if (Math.abs(x) > limX || Math.abs(y) > limY) break;
+        }
+
+        // Жебешелер әрқашан E⃗ бағытын (+ зарядтан − зарядқа) көрсетуі үшін
+        if (dirSign < 0) pts.reverse();
+        return pts;
+      }
+
+      function drawFieldLines(eps) {
+        const z1 = Math.abs(state.q1) < 1e-9;
+        const z2 = Math.abs(state.q2) < 1e-9;
+        if (z1 && z2) return;
+
+        const seedR = (getChargeRadiusPx() + 2) / pxPerMeter;
+        const axisAng = Math.atan2(state.p2.y - state.p1.y, state.p2.x - state.p1.x);
+
+        const maxQ = Math.max(Math.abs(state.q1), Math.abs(state.q2), 1);
+        const density = maxQ <= 4 ? 3 : 2;
+        const getLineCount = (q) => Math.max(6, Math.min(24, Math.round(Math.abs(q) * density)));
+
+        const curves = [];
+        const addSeeds = (pos, qVal, baseAng, customCount) => {
+          const n = customCount || getLineCount(qVal);
+          const dir = qVal > 0 ? 1 : -1;
+          for (let i = 0; i < n; i++) {
+            const ang = baseAng + ((i + 0.5) * 2 * Math.PI) / n;
+            curves.push(traceFieldLine(pos.x + Math.cos(ang) * seedR, pos.y + Math.sin(ang) * seedR, dir));
+          }
+        };
+
+        if (!z1 && z2) {
+          addSeeds(state.p1, state.q1, 0);
+        } else if (z1 && !z2) {
+          addSeeds(state.p2, state.q2, 0);
+        } else if (state.q1 * state.q2 > 0) {
+          addSeeds(state.p1, state.q1, axisAng);
+          addSeeds(state.p2, state.q2, axisAng + Math.PI);
+        } else {
+          // Әр аттас зарядтар: модулі үлкен зарядтан бастап трассалау
+          if (Math.abs(state.q1) >= Math.abs(state.q2)) {
+            addSeeds(state.p1, state.q1, axisAng, Math.max(12, getLineCount(state.q1)));
+          } else {
+            addSeeds(state.p2, state.q2, axisAng + Math.PI, Math.max(12, getLineCount(state.q2)));
+          }
+        }
+
+        ctx.save();
+        const alpha = eps > 10 ? 0.30 : eps > 1.5 ? 0.40 : 0.48;
+        ctx.strokeStyle = `rgba(30, 64, 175, ${alpha})`;
+        ctx.fillStyle = `rgba(30, 64, 175, ${Math.min(0.82, alpha + 0.28)})`;
+        ctx.lineWidth = 1.4;
+
+        for (const pts of curves) {
+          if (pts.length < 3) continue;
+          const sc = pts.map((p) => worldToScreen(p.x, p.y));
+
+          ctx.beginPath();
+          ctx.moveTo(sc[0].x, sc[0].y);
+          let totalLen = 0;
+          for (let i = 1; i < sc.length; i++) {
+            ctx.lineTo(sc[i].x, sc[i].y);
+            totalLen += Math.hypot(sc[i].x - sc[i - 1].x, sc[i].y - sc[i - 1].y);
+          }
+          ctx.stroke();
+
+          if (totalLen > 52) {
+            let nextArrow = 46;
+            let walked = 0;
+            for (let i = 1; i < sc.length; i++) {
+              const a = sc[i - 1];
+              const b = sc[i];
+              walked += Math.hypot(b.x - a.x, b.y - a.y);
+              if (walked >= nextArrow) {
+                if (b.x > 12 && b.x < viewW - 12 && b.y > 12 && b.y < viewH - 12) {
+                  const ang = Math.atan2(b.y - a.y, b.x - a.x);
+                  const sz = 5;
+                  ctx.beginPath();
+                  ctx.moveTo(b.x, b.y);
+                  ctx.lineTo(b.x - sz * Math.cos(ang - 0.5), b.y - sz * Math.sin(ang - 0.5));
+                  ctx.lineTo(b.x - sz * Math.cos(ang + 0.5), b.y - sz * Math.sin(ang + 0.5));
+                  ctx.closePath();
+                  ctx.fill();
+                }
+                nextArrow += 96;
+              }
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      /* =========================================================================
+       * 8. КООРДИНАТАЛЫҚ ТОР, СЫЗҒЫШ, ВЕКТОРЛАР ЖӘНЕ ЗАРЯДТАРДЫ СЫЗУ
+       * ========================================================================= */
+      function drawCoordinateGrid() {
+        const cmPx = 0.01 * pxPerMeter;
+        if (cmPx < 5) return;
+
+        const cx = viewW / 2;
+        const cy = viewH / 2;
+
+        ctx.save();
+        // 1 см тор сызықтары
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = cx % cmPx; x < viewW; x += cmPx) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, viewH);
+        }
+        for (let y = cy % cmPx; y < viewH; y += cmPx) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(viewW, y);
+        }
+        ctx.stroke();
+
+        // Орталық осьтер (x = 0, y = 0)
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.42)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        ctx.lineTo(viewW, cy);
+        ctx.moveTo(cx, 0);
+        ctx.lineTo(cx, viewH);
+        ctx.stroke();
+
+        // Ось бөліктерінің сандары (әр 2 см сайын)
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        const stepCm = cmPx < 24 ? 4 : 2;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const maxCmX = Math.floor((viewW / 2) / cmPx);
+        for (let cm = -maxCmX; cm <= maxCmX; cm += stepCm) {
+          if (cm === 0) continue;
+          const x = cx + cm * cmPx;
+          if (x > 26 && x < viewW - 36) {
+            ctx.fillText(String(cm), x, cy + 5);
+          }
+        }
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        const maxCmY = Math.floor((viewH / 2) / cmPx);
+        for (let cm = -maxCmY; cm <= maxCmY; cm += stepCm) {
+          if (cm === 0) continue;
+          const y = cy - cm * cmPx;
+          if (y > 24 && y < viewH - 24) {
+            ctx.fillText(String(cm), cx - 6, y);
+          }
+        }
+
+        // Ось атаулары
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('x (см)', viewW - 10, cy - 6);
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('y (см)', cx + 8, 8);
+        ctx.restore();
+      }
+
+      // Екі зарядтың арасындағы дәл көрнекі сызғыш
+      function drawVisualRuler(s1, s2, rMeters) {
+        const dx = s2.x - s1.x;
+        const dy = s2.y - s1.y;
+        const lenPx = Math.hypot(dx, dy);
+        if (lenPx < 1) return;
+
+        // Сызғыш мәтіні ешқашан төңкеріліп қалмас үшін солдан оңға бағыттау
+        let a = s1;
+        let b = s2;
+        if (s2.x < s1.x - 0.5 || (Math.abs(s2.x - s1.x) <= 0.5 && s2.y < s1.y)) {
+          a = s2;
+          b = s1;
+        }
+
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        const radius = getChargeRadiusPx();
+        const offsetDist = radius + 24;
+        const rulerH = 22;
+        const cmPx = 0.01 * pxPerMeter;
+        const totalCm = rMeters * 100;
+
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(ang);
+
+        // Заряд центрлерінен сызғышқа түсірілетін үзік бағыттауыш сызықтар
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.55)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, offsetDist);
+        ctx.moveTo(lenPx, 0);
+        ctx.lineTo(lenPx, offsetDist);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Сызғыш корпусы
+        const padX = 8;
+        ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 1.2;
+        drawRoundedRect(-padX, offsetDist, lenPx + padX * 2, rulerH, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Бөлік штрихтері (0.5 см және 1 см)
+        ctx.strokeStyle = '#78350f';
+        ctx.fillStyle = '#78350f';
+        ctx.font = '700 9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+
+        const maxHalfSteps = Math.floor(totalCm * 2 + 0.0001);
+        const labelStep = cmPx < 22 ? 2 : 1;
+
+        for (let step = 0; step <= maxHalfSteps; step++) {
+          const cmVal = step * 0.5;
+          const xPos = cmVal * cmPx;
+          if (xPos > lenPx + 0.5) break;
+          const isWholeCm = step % 2 === 0;
+          const tickLen = isWholeCm ? 8 : 4.5;
+
+          ctx.lineWidth = isWholeCm ? 1.2 : 0.9;
+          ctx.beginPath();
+          ctx.moveTo(xPos, offsetDist);
+          ctx.lineTo(xPos, offsetDist + tickLen);
+          ctx.stroke();
+
+          if (isWholeCm && (Math.round(cmVal) % labelStep === 0)) {
+            if (xPos <= lenPx - 4 || Math.round(cmVal) === 0) {
+              ctx.fillText(String(Math.round(cmVal)), xPos, offsetDist + rulerH - 2);
+            }
+          }
+        }
+
+        // Дәл соңғы нүктедегі белгі
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, offsetDist);
+        ctx.lineTo(0, offsetDist + 10);
+        ctx.moveTo(lenPx, offsetDist);
+        ctx.lineTo(lenPx, offsetDist + 10);
+        ctx.stroke();
+
+        // Сызғыш астындағы арақашықтық белгісі
+        const label = `r = ${totalCm.toFixed(1)} см (${rMeters.toFixed(3)} м)`;
+        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        const tw = ctx.measureText(label).width + 14;
+        const bh = 21;
+        const bx = lenPx / 2 - tw / 2;
+        const by = offsetDist + rulerH + 6;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.1;
+        drawRoundedRect(bx, by, tw, bh, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, lenPx / 2, by + bh / 2 + 0.5);
+
+        ctx.restore();
+      }
+
+      // Күш векторын сызу (логарифмдік масштаб, тең ұзындық, дәл бағыт)
+      function drawForceVectors(s1, s2, phys) {
+        if (phys.F <= 0) return;
+
+        // Логарифмдік масштаб: өте кіші (10⁻⁴ Н) және өте үлкен (10³ Н) күштер бірдей анық көрінеді
+        const logF = Math.log10(Math.max(1e-5, phys.F));
+        const norm = Math.max(0, Math.min(1, (logF + 4.0) / 7.5));
+        const minArrow = viewW < 480 ? 28 : 34;
+        const maxArrow = Math.min(viewW * 0.25, 145);
+        const arrowLen = minArrow + norm * (maxArrow - minArrow);
+
+        const radius = getChargeRadiusPx();
+        const isAttract = phys.type === 'attract';
+        const color = isAttract ? '#047857' : '#c2410c';
+
+        // Егер зарядтар тартылып тұрып тым жақын келсе, екі вектордың ұзындығын қысқартпай,
+        // оларды оське параллель жоғары жаққа бірқалыпты ығыстырып көрсету (қабаттасусыз!)
+        const screenDist = Math.hypot(s2.x - s1.x, s2.y - s1.y);
+        const freeGap = Math.max(0, screenDist - 2 * radius - 8);
+        let liftPx = 0;
+        if (isAttract && arrowLen * 2 > freeGap) {
+          const overlapFactor = Math.min(1, (arrowLen * 2 - freeGap) / 28);
+          liftPx = overlapFactor * (radius + 18);
+        }
+
+        // Перпендикуляр «жоғары» бағыт векторы
+        let nx = -(s2.y - s1.y) / (screenDist || 1);
+        let ny = (s2.x - s1.x) / (screenDist || 1);
+        if (ny > 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+
+        const drawSingleArrow = (originScreen, forceVec, label) => {
+          // World (+y up) -> Canvas (+y down): angle = atan2(-fy, fx)
+          const ang = Math.atan2(-forceVec.y, forceVec.x);
+          const startShift = liftPx > 1 ? 0 : radius + 4;
+
+          const ox = originScreen.x + nx * liftPx;
+          const oy = originScreen.y + ny * liftPx;
+
+          const sx = ox + Math.cos(ang) * startShift;
+          const sy = oy + Math.sin(ang) * startShift;
+          const ex = sx + Math.cos(ang) * arrowLen;
+          const ey = sy + Math.sin(ang) * arrowLen;
+
+          ctx.save();
+
+          // Егер вектор жоғары көтерілген болса, заряд центріне жіңішке үзік сызық жүргізу
+          if (liftPx > 4) {
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(originScreen.x, originScreen.y);
+            ctx.lineTo(ox, oy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          const headLen = 12;
+          const shaftEndX = sx + Math.cos(ang) * Math.max(0, arrowLen - headLen + 2);
+          const shaftEndY = sy + Math.sin(ang) * Math.max(0, arrowLen - headLen + 2);
+
+          // Ақ жиектеме (тор және күш сызықтары аясында анық көрінуі үшін)
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(shaftEndX, shaftEndY);
+          ctx.stroke();
+
+          // Негізгі вектор сызығы
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 3.6;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(shaftEndX, shaftEndY);
+          ctx.stroke();
+
+          // Жебе ұшы
+          ctx.beginPath();
+          ctx.moveTo(ex, ey);
+          ctx.lineTo(ex - headLen * Math.cos(ang - 0.44), ey - headLen * Math.sin(ang - 0.44));
+          ctx.lineTo(ex - headLen * Math.cos(ang + 0.44), ey - headLen * Math.sin(ang + 0.44));
+          ctx.closePath();
+          ctx.fill();
+
+          // Вектор белгісі (F₁₂ немесе F₂₁)
+          const midX = (sx + ex) / 2;
+          const midY = (sy + ey) / 2;
+          const lx = Math.max(24, Math.min(viewW - 24, midX + nx * 16));
+          const ly = Math.max(18, Math.min(viewH - 18, midY + ny * 16));
+
+          ctx.font = '800 13px system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+          ctx.strokeText(label, lx, ly);
+          ctx.fillStyle = color;
+          ctx.fillText(label, lx, ly);
+
+          ctx.restore();
+        };
+
+        drawSingleArrow(s1, phys.f12, 'F₁₂');
+        drawSingleArrow(s2, phys.f21, 'F₂₁');
+      }
+
+      // Заряд бөлшегін сызу (ішінде таңбасы мен сандық мәні, үстінде q₁ / q₂ белгісі)
+      function drawChargeParticle(posScreen, qVal, idLabel, isActive, isHover) {
+        const r = getChargeRadiusPx();
+        const isPos = qVal > 0;
+        const isNeg = qVal < 0;
+
+        ctx.save();
+
+        // Ореол (заряд шамасына пропорционал)
+        if (Math.abs(qVal) > 0) {
+          const haloR = r + 7 + Math.abs(qVal) * 1.4;
+          const halo = ctx.createRadialGradient(posScreen.x, posScreen.y, r * 0.5, posScreen.x, posScreen.y, haloR);
+          if (isPos) {
+            halo.addColorStop(0, 'rgba(220, 38, 38, 0.30)');
+            halo.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          } else {
+            halo.addColorStop(0, 'rgba(37, 99, 235, 0.30)');
+            halo.addColorStop(1, 'rgba(37, 99, 235, 0)');
+          }
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(posScreen.x, posScreen.y, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Жылжыту немесе меңзер астындағы фокус сақинасы
+        if (isActive || isHover) {
+          ctx.strokeStyle = isActive ? 'rgba(29, 78, 216, 0.85)' : 'rgba(15, 23, 42, 0.35)';
+          ctx.lineWidth = isActive ? 2.6 : 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(posScreen.x, posScreen.y, r + 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Көлемді сфера градиенті
+        const grad = ctx.createRadialGradient(
+          posScreen.x - r * 0.32, posScreen.y - r * 0.32, r * 0.12,
+          posScreen.x, posScreen.y, r
+        );
+        if (isPos) {
+          grad.addColorStop(0, '#fca5a5');
+          grad.addColorStop(0.45, '#dc2626');
+          grad.addColorStop(1, '#7f1d1d');
+        } else if (isNeg) {
+          grad.addColorStop(0, '#93c5fd');
+          grad.addColorStop(0.45, '#2563eb');
+          grad.addColorStop(1, '#1e3a8a');
+        } else {
+          grad.addColorStop(0, '#e2e8f0');
+          grad.addColorStop(0.5, '#64748b');
+          grad.addColorStop(1, '#334155');
+        }
+
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(posScreen.x, posScreen.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowColor = 'transparent';
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.stroke();
+
+        // Бөлшек ішіндегі таңба және сандық мән
+        const valText = Math.abs(qVal) < 1e-9
+          ? '0'
+          : (qVal > 0 ? '+' : '−') + (Number.isInteger(qVal) ? Math.abs(qVal).toFixed(0) : Math.abs(qVal).toFixed(1));
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const mainSize = r >= 27 ? 14 : r >= 23 ? 12.5 : 11;
+        const unitSize = r >= 27 ? 9.5 : 8.5;
+
+        ctx.font = `800 ${mainSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        ctx.fillText(valText, posScreen.x, posScreen.y - (r >= 23 ? 5 : 4));
+
+        ctx.font = `700 ${unitSize}px system-ui, -apple-system, sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.fillText('мкКл', posScreen.x, posScreen.y + (r >= 23 ? 8 : 7));
+
+        // q₁ / q₂ белгісі (бөлшектің үстінде ықшам жапсырма)
+        const tagW = 28;
+        const tagH = 19;
+        let tagY = posScreen.y - r - 15;
+        if (tagY - tagH / 2 < 6) {
+          tagY = posScreen.y + r + 15;
+        }
+        const tagX = Math.max(tagW / 2 + 4, Math.min(viewW - tagW / 2 - 4, posScreen.x));
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.strokeStyle = isPos ? '#fca5a5' : isNeg ? '#93c5fd' : '#cbd5e1';
+        ctx.lineWidth = 1.3;
+        drawRoundedRect(tagX - tagW / 2, tagY - tagH / 2, tagW, tagH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isPos ? '#991b1b' : isNeg ? '#1e40af' : '#334155';
+        ctx.font = '800 11.5px system-ui, -apple-system, sans-serif';
+        ctx.fillText(idLabel, tagX, tagY + 0.5);
+
+        ctx.restore();
+      }
+
+      /* =========================================================================
+       * 9. КЕНЕПТІ ЖӘНЕ ИНТЕРФЕЙСТІ ЖАҢАРТУ
+       * ========================================================================= */
+      function renderScene(phys) {
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        // Ортаға сәйкес фон градиенті
+        const bg = ctx.createLinearGradient(0, 0, 0, viewH);
+        bg.addColorStop(0, phys.medium.bgTop);
+        bg.addColorStop(1, phys.medium.bgBot);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        if (state.showGrid) drawCoordinateGrid();
+        if (state.showFieldLines) drawFieldLines(phys.eps);
+
+        const s1 = worldToScreen(state.p1.x, state.p1.y);
+        const s2 = worldToScreen(state.p2.x, state.p2.y);
+
+        if (state.showRuler) drawVisualRuler(s1, s2, phys.r);
+        if (state.showVectors) drawForceVectors(s1, s2, phys);
+
+        drawChargeParticle(s1, state.q1, 'q₁', state.dragging === 'q1', state.hovered === 'q1');
+        drawChargeParticle(s2, state.q2, 'q₂', state.dragging === 'q2', state.hovered === 'q2');
+      }
+
+      function updateUI(phys) {
+        // Жоғарғы телеметрия жолағы
+        hudForce.textContent = formatForceStandard(phys.F);
+        hudForceSci.textContent = formatScientific(phys.F, 'Н');
+        hudDistCm.textContent = `${phys.rCm.toFixed(1)} см`;
+        hudDistM.textContent = `${phys.r.toFixed(3)} м`;
+        hudMedium.textContent = phys.medium.name;
+        hudEps.textContent = `ε = ${phys.medium.epsText}`;
+        epsBadge.textContent = `ε = ${phys.medium.epsText}`;
+
+        // Әсерлесу сипаты
+        interactionPill.className = `interaction-pill ${phys.type}`;
+        interactionText.textContent =
+          phys.type === 'attract' ? 'Тартылу' :
+          phys.type === 'repel' ? 'Тебілу' : 'Әсерлесу жоқ';
+
+        // Заряд карточкалары мен сырғытпалар
+        const applyChargeStyle = (box, slider, q) => {
+          box.classList.remove('is-pos', 'is-neg');
+          if (q > 0) {
+            box.classList.add('is-pos');
+            slider.style.setProperty('--thumb-color', '#dc2626');
+          } else if (q < 0) {
+            box.classList.add('is-neg');
+            slider.style.setProperty('--thumb-color', '#2563eb');
+          } else {
+            slider.style.setProperty('--thumb-color', '#475569');
+          }
+        };
+
+        applyChargeStyle(boxQ1, sliderQ1, state.q1);
+        applyChargeStyle(boxQ2, sliderQ2, state.q2);
+
+        sliderQ1.value = String(state.q1);
+        sliderQ2.value = String(state.q2);
+
+        if (document.activeElement !== inputQ1) inputQ1.value = state.q1.toFixed(1);
+        if (document.activeElement !== inputQ2) inputQ2.value = state.q2.toFixed(1);
+
+        siQ1.textContent = `${formatSigned(state.q1, 2)} × 10⁻⁶ Кл`;
+        siQ2.textContent = `${formatSigned(state.q2, 2)} × 10⁻⁶ Кл`;
+
+        // Есептеу жолы
+        formulaCalc.textContent =
+          `F = (8.988×10⁹)·|(${formatSigned(state.q1, 1)}×10⁻⁶)·(${formatSigned(state.q2, 1)}×10⁻⁶)| / (${phys.medium.epsText}·${phys.r.toFixed(3)}²) = ${formatForceStandard(phys.F)}`;
+      }
+
+      function frameLoop() {
+        try {
+          if (state.dirty) {
+            state.dirty = false;
+            const phys = computePhysics();
+            updateUI(phys);
+            renderScene(phys);
+          }
+        } catch (err) {
+          console.error(err);
+        }
+        requestAnimationFrame(frameLoop);
+      }
+
+      /* =========================================================================
+       * 10. ТІНТУІР ЖӘНЕ СЕНСОРЛЫҚ БАСҚАРУ (ЗАРЯДТАРДЫ ЕРКІН ЖЫЛЖЫТУ)
+       * ========================================================================= */
+      function getPointerScreen(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const t = evt.touches && evt.touches[0];
+        const cx = t ? t.clientX : evt.clientX;
+        const cy = t ? t.clientY : evt.clientY;
+        return { x: cx - rect.left, y: cy - rect.top };
+      }
+
+      function hitTestCharge(pt) {
+        const s1 = worldToScreen(state.p1.x, state.p1.y);
+        const s2 = worldToScreen(state.p2.x, state.p2.y);
+        const hitR = getChargeRadiusPx() + 12;
+        const d1 = Math.hypot(pt.x - s1.x, pt.y - s1.y);
+        const d2 = Math.hypot(pt.x - s2.x, pt.y - s2.y);
+
+        if (d1 <= hitR || d2 <= hitR) {
+          return d1 <= d2 ? 'q1' : 'q2';
+        }
+        return null;
+      }
+
+      function onPointerDown(evt) {
+        const pt = getPointerScreen(evt);
+        const hit = hitTestCharge(pt);
+        if (!hit) return;
+
+        if (evt.cancelable) evt.preventDefault();
+        state.dragging = hit;
+        const wPt = screenToWorld(pt.x, pt.y);
+        const target = hit === 'q1' ? state.p1 : state.p2;
+        state.dragOffset = { x: target.x - wPt.x, y: target.y - wPt.y };
+        canvas.style.cursor = 'grabbing';
+        state.dirty = true;
+      }
+
+      function onPointerMove(evt) {
+        const pt = getPointerScreen(evt);
+
+        if (!state.dragging) {
+          if (!evt.touches) {
+            const hit = hitTestCharge(pt);
+            if (hit !== state.hovered) {
+              state.hovered = hit;
+              canvas.style.cursor = hit ? 'grab' : 'default';
+              state.dirty = true;
+            }
+          }
+          return;
+        }
+
+        if (evt.cancelable) evt.preventDefault();
+        const wPt = screenToWorld(pt.x, pt.y);
+        const nextPos = {
+          x: wPt.x + state.dragOffset.x,
+          y: wPt.y + state.dragOffset.y,
+        };
+
+        if (state.dragging === 'q1') state.p1 = nextPos;
+        else state.p2 = nextPos;
+
+        enforceSeparation(state.dragging);
+        state.dirty = true;
+      }
+
+      function onPointerUp() {
+        if (!state.dragging) return;
+        state.dragging = null;
+        canvas.style.cursor = state.hovered ? 'grab' : 'default';
+        state.dirty = true;
+      }
+
+      canvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+      canvas.addEventListener('mouseleave', () => {
+        if (!state.dragging && state.hovered) {
+          state.hovered = null;
+          canvas.style.cursor = 'default';
+          state.dirty = true;
+        }
+      });
+
+      canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+      window.addEventListener('touchmove', onPointerMove, { passive: false });
+      window.addEventListener('touchend', onPointerUp);
+      window.addEventListener('touchcancel', onPointerUp);
+
+      /* =========================================================================
+       * 11. ЕНГІЗУ ВАЛИДАЦИЯСЫ ЖӘНЕ БАСҚАРУ ОҚИҒАЛАРЫ
+       * ========================================================================= */
+      function setInputError(inputEl, errEl, message) {
+        if (message) {
+          errEl.textContent = message;
+          errEl.classList.add('visible');
+          inputEl.classList.add('invalid');
+        } else {
+          errEl.textContent = '';
+          errEl.classList.remove('visible');
+          inputEl.classList.remove('invalid');
+        }
+      }
+
+      function bindChargeControls(sliderEl, inputEl, errEl, getVal, setVal) {
+        sliderEl.addEventListener('input', () => {
+          const v = parseFloat(sliderEl.value);
+          if (Number.isFinite(v)) {
+            setVal(Math.max(Q_MIN, Math.min(Q_MAX, v)));
+            setInputError(inputEl, errEl, '');
+            state.dirty = true;
+          }
+        });
+
+        inputEl.addEventListener('input', () => {
+          const raw = inputEl.value.trim();
+          if (raw === '' || raw === '-' || raw === '+') {
+            setInputError(inputEl, errEl, 'Мән −10 мен +10 мкКл аралығында болуы тиіс');
+            return;
+          }
+          const num = Number(raw);
+          if (!Number.isFinite(num)) {
+            setInputError(inputEl, errEl, 'Тек сандық мән енгізіңіз');
+            return;
+          }
+          if (num < Q_MIN || num > Q_MAX) {
+            setInputError(inputEl, errEl, 'Рұқсат етілген шек: −10 мен +10 мкКл аралығы');
+            return;
+          }
+          setInputError(inputEl, errEl, '');
+          setVal(num);
+          state.dirty = true;
+        });
+
+        inputEl.addEventListener('blur', () => {
+          const raw = inputEl.value.trim();
+          const num = Number(raw);
+          if (raw === '' || !Number.isFinite(num)) {
+            inputEl.value = getVal().toFixed(1);
+            setInputError(inputEl, errEl, '');
+            showToast('Қате мән қалпына келтірілді');
+            return;
+          }
+          const clamped = Math.max(Q_MIN, Math.min(Q_MAX, num));
+          if (clamped !== num) {
+            showToast(`Мән шекаралық ${clamped.toFixed(1)} мкКл шамасына түзетілді`);
+          }
+          setVal(clamped);
+          inputEl.value = clamped.toFixed(1);
+          setInputError(inputEl, errEl, '');
+          state.dirty = true;
+        });
+      }
+
+      bindChargeControls(sliderQ1, inputQ1, errQ1, () => state.q1, (v) => { state.q1 = v; });
+      bindChargeControls(sliderQ2, inputQ2, errQ2, () => state.q2, (v) => { state.q2 = v; });
+
+      selectMedium.addEventListener('change', () => {
+        if (MEDIA[selectMedium.value]) {
+          state.mediumKey = selectMedium.value;
+          state.dirty = true;
+        }
+      });
+
+      toggleVectors.addEventListener('change', () => {
+        state.showVectors = toggleVectors.checked;
+        state.dirty = true;
+      });
+      toggleFieldLines.addEventListener('change', () => {
+        state.showFieldLines = toggleFieldLines.checked;
+        state.dirty = true;
+      });
+      toggleGrid.addEventListener('change', () => {
+        state.showGrid = toggleGrid.checked;
+        state.dirty = true;
+      });
+      toggleRuler.addEventListener('change', () => {
+        state.showRuler = toggleRuler.checked;
+        state.dirty = true;
+      });
+
+      // Бастапқы күй батырмасы
+      btnReset.addEventListener('click', () => {
+        state.q1 = 4.0;
+        state.q2 = -4.0;
+        state.mediumKey = 'vacuum';
+        state.p1 = { x: -0.05, y: 0.0 };
+        state.p2 = { x: 0.05, y: 0.0 };
+
+        state.showVectors = true;
+        state.showFieldLines = true;
+        state.showGrid = true;
+        state.showRuler = true;
+
+        selectMedium.value = 'vacuum';
+        toggleVectors.checked = true;
+        toggleFieldLines.checked = true;
+        toggleGrid.checked = true;
+        toggleRuler.checked = true;
+
+        setInputError(inputQ1, errQ1, '');
+        setInputError(inputQ2, errQ2, '');
+        enforceSeparation('q2');
+
+        state.dirty = true;
+        showToast('Бастапқы күй қалпына келтірілді');
+      });
+
+      /* =========================================================================
+       * 12. ТОЛЫҚ ЭКРАН РЕЖИМІ (КРОСС-БРАУЗЕРЛІК + FALLBACK)
+       * ========================================================================= */
+      function isNativeFullscreen() {
+        return Boolean(
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.mozFullScreenElement ||
+          document.msFullscreenElement
+        );
+      }
+
+      function updateFullscreenButtonUI() {
+        const active = isNativeFullscreen() || state.pseudoFullscreen;
+        fsIconExpand.style.display = active ? 'none' : 'block';
+        fsIconExit.style.display = active ? 'block' : 'none';
+        fsLabel.textContent = active ? 'Толық экраннан шығу' : 'Толық экран';
+        setTimeout(resizeCanvas, 60);
+      }
+
+      function togglePseudoFullscreen(forceState) {
+        state.pseudoFullscreen = typeof forceState === 'boolean' ? forceState : !state.pseudoFullscreen;
+        appShell.classList.toggle('pseudo-fullscreen', state.pseudoFullscreen);
+        updateFullscreenButtonUI();
+      }
+
+      btnFullscreen.addEventListener('click', () => {
+        try {
+          if (state.pseudoFullscreen) {
+            togglePseudoFullscreen(false);
+            return;
+          }
+
+          if (isNativeFullscreen()) {
+            const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+            if (exitFn) {
+              const p = exitFn.call(document);
+              if (p && typeof p.catch === 'function') {
+                p.catch(() => togglePseudoFullscreen(false));
+              }
+            }
+          } else {
+            const el = document.documentElement;
+            const reqFn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            if (reqFn) {
+              const p = reqFn.call(el);
+              if (p && typeof p.catch === 'function') {
+                p.catch(() => {
+                  togglePseudoFullscreen(true);
+                });
+              }
+            } else {
+              togglePseudoFullscreen(true);
+            }
+          }
+        } catch (err) {
+          togglePseudoFullscreen();
+        }
+      });
+
+      document.addEventListener('fullscreenchange', updateFullscreenButtonUI);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenButtonUI);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.pseudoFullscreen) {
+          togglePseudoFullscreen(false);
+        }
+      });
+
+      /* =========================================================================
+       * 13. ІСКЕ ҚОСУ
+       * ========================================================================= */
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        requestAnimationFrame(frameLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
